@@ -110,10 +110,14 @@
     return `<defs>${grad}<linearGradient id="beam" x1="0" y1="1" x2="0" y2="0"><stop offset="0" stop-color="#e6d6ff" stop-opacity=".9"/><stop offset="1" stop-color="#a56bff" stop-opacity="0"/></linearGradient></defs>
       ${hx}<path d="${edge}" stroke="#1a1020" stroke-width="7" stroke-linecap="round"/><path d="${edge}" stroke="#c9a15a" stroke-width="2.200" stroke-linecap="round"/>`;
   }
+  // outline of a Realm, pulled in a little from the golden border
+  const realmEdge = r => { const c = pos[r * 7]; let d = ''; for (let i = r * 7; i < r * 7 + 7; i++) for (let k = 0; k < 6; k++) {
+    const p = pos[i], a0 = Math.PI / 3 * k, nx = p.x + W * Math.cos(a0), ny = p.y + W * Math.sin(a0), j = pos.findIndex(q => Math.abs(q.x - nx) < 3 && Math.abs(q.y - ny) < 3); if (j >= 0 && E.HEX[j].realm === r) continue;
+    const q = a => { const x = p.x + R * Math.cos(a) - c.x, y = p.y + R * Math.sin(a) - c.y, m = 1 - 4.5 / Math.hypot(x, y); return (c.x + x * m).toFixed(1) + ' ' + (c.y + y * m).toFixed(1); }; d += 'M' + q(a0 - Math.PI / 6) + 'L' + q(a0 + Math.PI / 6); } return d; };
   const xs = pos.map(p => p.x), ys = pos.map(p => p.y);
   const viewBox = [Math.min(...xs) - W / 2 - 8, Math.min(...ys) - R - 8, Math.max(...xs) - Math.min(...xs) + W + 16, Math.max(...ys) - Math.min(...ys) + 2 * R + 16].map(v => v.toFixed(0)).join(' ');
 
-  root.SEPH.art = { R, pos, hexPts, viewBox, mapStatic, die, dieRow, drawFace, svg, FILL,
+  root.SEPH.art = { R, pos, realmEdge, hexPts, viewBox, mapStatic, die, dieRow, drawFace, svg, FILL,
     monster: (id, c, st) => svg(MON[id], c, st), suit: (k, c, st) => svg(SUIT[k], c, st), crest: (k, c, st) => svg(CREST[k], c, st),
     sigil: c => svg(SIGIL, c || 'ic sg'), ae: c => svg(AE, c || 'ic aeic'), spy: (c, st) => svg(SUIT.spy, c, st),
     raw: { MON, CREST, SPY: SUIT.spy } };

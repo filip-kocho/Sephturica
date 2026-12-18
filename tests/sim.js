@@ -29,7 +29,7 @@ for (const n of process.argv[4] ? [+process.argv[4]] : [2, 3, 4]) {
     const fs = F.slice(); for (let i = F.length - 1; i > 0; i--) { const j = Math.floor(Math.random() * (i + 1)); [fs[i], fs[j]] = [fs[j], fs[i]]; }
     const s = E.newGame({ seed: Math.random() * 1e9, target, players: fs.slice(0, n).map(f => ({ faction: f, name: f })) });
     s.P.forEach(P => { seen[P.faction] = (seen[P.faction] || 0) + 1; });
-    for (let r = 0; r < 7; r++) { const T = s.terr.slice(r * 7, r * 7 + 7), m = T.filter(x => x === s.realms[r]).length; if (m !== 4 || T[0] !== s.realms[r] || new Set(T).size !== 4) throw new Error('region terrain'); } if (F.length && Object.keys(D.TERRAIN).some(k => s.terr.filter(x => x === k).length !== 7)) throw new Error('terrain count');
+    for (let r = 0; r < 7; r++) { const T = s.terr.slice(r * 7, r * 7 + 7), m = T.filter(x => x === s.realms[r]).length; const odd = [1, 2, 3, 4, 5, 6].filter(k => T[k] !== s.realms[r]); if (m !== 5 || T[0] !== s.realms[r] || new Set(T).size !== 2 || E.DIST[r * 7 + odd[0]][r * 7 + odd[1]] !== 1) throw new Error('region terrain'); } if (F.length && Object.keys(D.TERRAIN).some(k => s.terr.filter(x => x === k).length !== 7)) throw new Error('terrain count');
     let c = 0;
     try {
       while (s.winner < 0 && s.round <= 60 && c++ < 6000) {

@@ -4,6 +4,7 @@
   'use strict';
   if (typeof require !== 'undefined' && typeof module !== 'undefined') require('./engine.js');
   const D = root.SEPH.data, E = root.SEPH.engine, C = D.CONFIG;
+  if (C.realmValue === undefined) C.realmValue = 6;       // how much the computer wants to rule a Realm
 
   const KEEP = { march: 2, recruit: 2, gather: 2, spy: 1.2, stormstride: 4, warhorn: 3.4, columns: 4, bloodbanner: 4, quickening: 3.6, levy: 3.6,
     muster: 3.6, herocall: 3, aegis: 2.6, well: 3.8, hymn: 4.2, tithe: 3, primalpact: 2.6, decree: 4.4, whispers: 2.6, chalice: 3.6, ledger: 2.4, forgery: 1.6,
@@ -40,6 +41,7 @@
       if (h.h && !home) v += 1;
     });
     if (nx >= s.throne) v += 26; else if (nx === s.throne - 1) v += 4;
+    for (let r = 0; r < 7; r++) if (s.hex[r * 7].o === p) { let k = 0; for (let q = 1; q < 7; q++) if (s.hex[r * 7 + q].o === p) k++; v += k >= C.realmHexes ? C.realmValue : k * C.realmValue * 0.25; }
     P.track.forEach(t => { v += D.MONSTERS[t.m].tier * (1.25 + 0.25 * (5 - t.at)); });
     return v;
   }

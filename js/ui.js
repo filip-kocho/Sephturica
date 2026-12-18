@@ -46,7 +46,7 @@
           .map(([v, t]) => `<option value="${v}" ${(s.on ? s.ai : 'off') === v ? 'selected' : ''}>${t}</option>`).join('')}</select></div>`).join('')}
         <p class="hint">Click a Hero to choose from all ${Object.keys(D.FACTIONS).length}.</p></fieldset>
       <fieldset><legend>Length</legend><div class="seg">${Object.entries(C.targets).map(([k, v]) => `<button type="button" data-a="len" data-k="${k}" aria-pressed="${setup.len === k}">${k[0].toUpperCase() + k.slice(1)}<small>${v} Sigils</small></button>`).join('')}</div>
-        <p class="hint">You can also win by holding ${C.nexusMajority[on]} Nexuses until your next turn.</p></fieldset>
+        <p class="hint">You can also win by holding ${E.throneFor(on, C.targets[setup.len])} Nexuses until your next turn.</p></fieldset>
       <div class="row"><button type="button" class="btn gold" data-a="start">${saved ? 'Start a new game' : 'Begin'}</button><button type="button" class="btn" data-a="guide">How to play</button></div></form>`;
   }
   // choose one of the seven Heroes for a seat
@@ -134,7 +134,7 @@
         ${h.o >= 0 ? `<g class="tok" transform="translate(0 ${h.m.length ? -1 : 9})">${tokenSvg(h.o, h)}</g>` : ''}
         ${h.s.map((o, k) => `<g transform="translate(${-26 + k * 17} -22)"><circle r="8" fill="#120c1c" stroke="${col(o)}" stroke-width="2"/><g transform="translate(-5.500 -5.500) scale(.23)" color="${col(o)}">${A.raw.SPY}</g></g>`).join('')}</g>`;
     });
-    $('#live').innerHTML = g;
+    $('#live').innerHTML = S.realms.map((_, r) => { const o = E.ruler(S, r); return o < 0 ? '' : `<path d="${A.realmEdge(r)}" fill="none" stroke="${col(o)}" stroke-width="4" stroke-linejoin="round" pointer-events="none"/>`; }).join('') + g + S.realms.map((_, r) => realmTag(r, `translate(${A.pos[r * 7].x.toFixed(1)} ${(A.pos[r * 7].y + 46).toFixed(1)})`)).join('');
   }
   // On the 3D board the SVG is a clear layer on top: it catches clicks and carries counts and Spies.
   function renderMap3() {
@@ -142,17 +142,21 @@
     const H = highlights(), fixed = U.from >= 0 && S.pending[0] && S.pending[0].k === 'march'; view3.sync(S); view3.mark(H, fixed ? { hex: U.from, f: U.f } : null);
     $('#live').innerHTML = S.hex.map((h, i) => `<g class="hex ${H[i] || ''}" data-hex="${i}" ${H[i] ? 'tabindex="0" role="button"' : ''} aria-label="${esc(hexLabel(i))}"><polygon class="hit"/>
       ${h.a ? `<g class="pin cnt"><circle r="10" fill="${fac(h.o).dark}" stroke="${col(h.o)}" stroke-width="2"/><text y="4.500" text-anchor="middle" class="num">${h.a}</text></g>` : ''}
-      ${h.s.map((o, k) => `<g class="pin spy" data-k="${k}"><circle r="9" fill="#120c1c" stroke="${col(o)}" stroke-width="2"/><g transform="translate(-6 -6) scale(.25)" color="${col(o)}">${A.raw.SPY}</g></g>`).join('')}</g>`).join('');
+      ${h.s.map((o, k) => `<g class="pin spy" data-k="${k}"><circle r="9" fill="#120c1c" stroke="${col(o)}" stroke-width="2"/><g transform="translate(-6 -6) scale(.25)" color="${col(o)}">${A.raw.SPY}</g></g>`).join('')}</g>`).join('') + S.realms.map((_, r) => realmTag(r, '')).join('');
     place();
   }
   function place() {                                              // puts that layer where the camera sees each hex
     const live = $('#live'); if (!view3 || !live) return;
     for (const g of live.children) {
+      if (g.dataset.realm) { const [x, z] = view3.at(g.dataset.realm * 7), q = view3.point(x, 0, z + .96), a = view3.point(x - .8, 0, z), b = view3.point(x + .8, 0, z); g.setAttribute('transform', `translate(${q[0].toFixed(1)} ${q[1].toFixed(1)}) scale(${Math.max(.6, Math.min(1.5, Math.hypot(a[0] - b[0], a[1] - b[1]) / 82)).toFixed(2)})`); continue; }
       const i = +g.dataset.hex, [x, z] = view3.at(i), P = view3.project(i), w = Math.hypot(P[1][0] - P[4][0], P[1][1] - P[4][1]), k = Math.max(.8, Math.min(1.5, w / 85));
       g.firstChild.setAttribute('points', P.map(p => p[0].toFixed(1) + ',' + p[1].toFixed(1)).join(' '));
       for (const e of g.querySelectorAll('.pin')) { const s = e.dataset.k, q = s === undefined ? view3.point(x + .5, .06, z + .62) : view3.point(x - .66 + s * .3, .3, z + .1); e.setAttribute('transform', `translate(${q[0].toFixed(1)} ${q[1].toFixed(1)}) scale(${k.toFixed(2)})`); }
     }
   }
+  // the name of a Realm, in its ruler's colour
+  const realmName = r => D.TERRAIN[S.realms[r]].name;
+  const realmTag = (r, tr) => { const o = E.ruler(S, r); return `<g class="realm" data-realm="${r}" transform="${tr}" ${o >= 0 ? `style="--c:${col(o)}"` : ''} aria-label="${esc(realmName(r))}${o >= 0 ? ', ruled by ' + esc(S.P[o].name) : ''}"><text text-anchor="middle" y="4">${realmName(r)}</text></g>`; };
   function hexLabel(i) {
     const h = S.hex[i], T = E.terrain(S, i), ho = E.homeOwner(S, i);
     return T.name + (E.HEX[i].nexus ? ', Nexus' : '') + (ho >= 0 ? ', Homeland of ' + S.P[ho].name : '')
@@ -344,8 +348,8 @@
   }
   function guideModal() {
     modal('guide', `<h2>How to play</h2><div class="guide">
-      <h3>Setup</h3><p>Each player chooses one of ${Object.keys(D.FACTIONS).length} Heroes. Each Hero has a Strength, a die and an ability of their own, and two signature hexes in the starting bag. The map has seven regions of seven hexes. One terrain dominates each region, with 4 hexes, and three other terrains fill the rest. Every terrain appears 7 times on the map.</p><p>Starting with the last player and ending with the first, each player puts a lone Hero on a free Nexus${C.neutralCentre ? ', but not the central one' : ''}. That Nexus is your <b>Homeland</b>: your armies arrive there, your beaten Groups can return there, and rival Groups cannot enter it. The castle ring around the Nexus marks it. You start with no armies, so recruit soon.</p>
-      <h3>Goal</h3><p>Win at once by reaching the Sigil target (${Object.values(C.targets).join(', ')}, by game length). Or hold enough Nexuses when your turn starts: ${C.nexusMajority[2]} with 2 players, ${C.nexusMajority[3]} with 3 or 4. Rivals always get a turn to stop you.</p>
+      <h3>Setup</h3><p>Each player chooses one of ${Object.keys(D.FACTIONS).length} Heroes. Each Hero has a Strength, a die and an ability of their own, and two signature hexes in the starting bag. The map has seven Realms of seven hexes, each inside a gold border with a Nexus in the middle.</p><p>Starting with the last player and ending with the first, each player puts a lone Hero on a free Nexus${C.neutralCentre ? ', but not the central one' : ''}. That Nexus is your <b>Homeland</b>: your armies arrive there, your beaten Groups can return there, and rival Groups cannot enter it. The castle ring around the Nexus marks it. You start with no armies, so recruit soon.</p>
+      <h3>Goal</h3><p>Win at once by reaching the Sigil target (${Object.values(C.targets).join(', ')}, by game length). Or hold enough Nexuses when your turn starts: ${C.nexusMajority[2]} with 2 players, ${C.nexusMajority[3]} with 3, ${C.nexusMajority[4]} with 4. In a Skirmish: ${C.nexusShort[2]}, ${C.nexusShort[3]} and ${C.nexusShort[4]}. Rivals always get a turn to stop you.</p>
       <h3>Your turn</h3><ol><li>Draw random hex tiles from your bag until you hold ${C.handLimit}. Tiles with +1 Draw and tiles you buy can take you past ${C.handLimit}.</li><li>Take up to ${C.playsPerTurn} actions, more if a tile gives +1 Action. Each action puts a tile in your Nexus Tower, where it acts at once, or channels it for 1 \u00c6.</li><li>Summon up to 1 Monster and buy 1 tile from the Conclave, at any point between actions.</li><li>End your turn. Your Monsters move one period along your own Primal Time Track, and leave after Period 5.</li></ol>
       <h3>The Primal Time Track</h3><p>Every Monster enters at its own period. The strongest enter at Period 4 and soon return, while small beasts stay longer. A defeated Monster moves 1 extra period. Some have a pace of their own:</p><ul>${Object.values(D.PACE).map(p => `<li><b>${p[0]}:</b> ${p[1]}.</li>`).join('')}</ul><p>Several Monsters can share a period.</p>
       <h3>Hex tiles and the Nexus Tower</h3><p>You start with 12 tiles. The Tower has 3 L1 slots, then 2 L2, then 1 L3 at the top. A slot opens once the two below it are filled.</p><p><b>Every tile has three levels. It fits any open slot, and the slot decides its effect:</b> weakest at L1, strongest at L3. Choose which tile deserves the Apex. You can also channel a tile instead of placing it.</p>
@@ -355,6 +359,7 @@
       <h3>Four actions</h3><ul><li><b>March:</b> move one Group, or part of it: you choose which armies, Hero and Monsters go and which stay. A Monster never stays or marches alone. Entering a rival hex ends the move in battle. Rival Homelands cannot be entered.</li><li><b>Recruit:</b> add armies at your Homeland, 1 \u00c6 each. A hex holds ${C.maxArmies} armies and ${C.maxMonsters} Monsters.</li><li><b>Gather:</b> gain \u00c6 for each Nexus you hold, at least 1. </li><li><b>Espionage:</b> place a Spy on a rival hex, move one of your Spies to another rival hex, or remove an enemy Spy from your own hex.</li></ul>
       <h3>Spies</h3><p>You have ${C.spies}. A Spy on a rival <b>Nexus</b> steals ${C.spySteal} \u00c6 from its holder at the start of each of your turns. A Spy on a rival <b>Group</b> makes that Group roll ${C.spyDice} fewer army die against you, when you attack it and when it attacks you from that hex. One Spy does both on a held Nexus. Only Spies can enter a Homeland. A Spy stays until it is moved or removed, and returns to you when you take its hex.</p>
       <h3>Control</h3><p>You hold a hex while an army or your Hero stands there. Leave it empty and you lose it.</p>
+      <h3>Realms</h3><p>A Realm is named after its main terrain, which covers 5 of its 7 hexes, the Nexus included. The other 2 lie side by side and share one other terrain. Every terrain appears 7 times on the map.</p><p>You <b>rule</b> a Realm while you hold its Nexus and at least ${C.realmHexes} more of its hexes. Its border and name take your colour. At the start of your turn, each Realm you rule gives you ${C.realmAether} \u00c6.</p>
       <h3>Battle</h3><ol><li><b>Strength.</b> Add your Hero\u2019s Strength, the terrain, +${C.nexusDefense} for defending a Nexus, and the abilities of your Hero, Monsters and tiles. Armies add no Strength: they bring dice.</li><li><b>Dice.</b> Roll one white common die for each army, your Hero\u2019s own die, and the die of each Monster. Monster dice have the Monster\u2019s colour and 4, 6, 8, 10, 12 or 20 faces. The attacker chooses when to roll.</li><li><b>Swords and skulls.</b> Each sword adds 1 to your Strength. Each skull kills 1 enemy army, whoever wins, and adds nothing.</li><li><b>Result.</b> The higher total wins ${C.winSigils} Sigil and holds the hex. On a draw the defender holds and nobody gains a Sigil. A Group with nobody left loses, whatever the totals.</li><li><b>Retreat.</b> The loser chooses: the whole Group retreats one hex, to a free hex or one of their own, or returns home. After a draw the attacker retreats. Armies that do not fit at home are lost.</li></ol><p>Heroes and Monsters never die. Monsters left without armies and Hero return to The Primal.</p>
       <div class="facekey">${[0, 1, 2, 3, 'D', 'DD', 'HD'].map(f => `<span>${A.die(f, 'sm')} ${({ 0: 'Miss', 1: '+1', 2: '+2', 3: '+3', D: 'Kills 1', DD: 'Kills 2', HD: '+1, kills 1' })[f]}</span>`).join('')}</div>
       <h3>Terrain</h3><ul class="terr">${Object.entries(D.TERRAIN).map(([k, t]) => `<li><i style="background:${A.FILL[k][0]}"></i><b>${t.name}.</b> ${t.text}</li>`).join('')}</ul>
@@ -391,6 +396,7 @@
       if (e.k === 'retreat') { if (view3 && !calm && !ev.some(x => x.k === 'battle')) { await view3.move([e.from, e.to], e.f, e.p, 450 / speed(), false); if (id !== gameId) return; render(); } toast(`<b>${esc(N.name)}</b> ${e.to === N.home ? 'returns home' : 'retreats one hex'}`, e.p); }
       if (e.k === 'sigil') toast(`${A.sigil()} <b>${esc(N.name)}</b> gains ${e.n} Sigil${e.n > 1 ? 's' : ''}`, e.p);
       if (e.k === 'settle') { toast(`<b>${esc(N.name)}</b> settles in ${E.terrain(S, e.hex).name}`, e.p); render(); if (auto) await sleep(calm ? 0 : 500 / speed()); if (id !== gameId) return; }
+      if (e.k === 'realm') toast(`<b>${esc(N.name)}</b> gains ${e.n} \u00c6 from ruled Realms`, e.p);
       if (e.k === 'siphon') toast(`${A.spy('ic')} Spies of <b>${esc(N.name)}</b> steal ${e.n} \u00c6`, e.p);
       if (e.k === 'ae' && !auto) toast(`${A.ae()} +${e.n} \u00c6`, e.p);
       if (e.k === 'link') toast(`${A.suit(e.suit)} <b>Link:</b> ${D.linkText(e.suit, e.n)}`, e.p);
@@ -544,7 +550,7 @@
     const tip = $('#tip'); if (!tip || !S) return; if (drag && dragged) { tip.className = ''; return; }
     const h = ev.target.closest && ev.target.closest('[data-hex]'); if (!h) { tip.className = ''; return; }
     const i = +h.dataset.hex, [a, ...rest] = hexLabel(i).split('. ');
-    tip.innerHTML = `<b>${esc(a)}</b>${rest.map(r => `<span>${esc(r)}</span>`).join('')}<small>${E.terrain(S, i).text}${E.HEX[i].nexus ? ` Nexus: defender gains +${C.nexusDefense} Strength.` : ''}</small>`; tip.className = 'on';
+    tip.innerHTML = `<b>${esc(a)}</b>${rest.map(r => `<span>${esc(r)}</span>`).join('')}<small>Realm: ${realmName(E.HEX[i].realm)}${E.ruler(S, E.HEX[i].realm) >= 0 ? `, ruled by ${esc(S.P[E.ruler(S, E.HEX[i].realm)].name)}` : ''}. ${E.terrain(S, i).text}${E.HEX[i].nexus ? ` Nexus: defender gains +${C.nexusDefense} Strength.` : ''}</small>`; tip.className = 'on';
     const m = tip.parentElement.getBoundingClientRect(), x = ev.clientX - m.left, y = ev.clientY - m.top;
     tip.style.left = Math.max(4, Math.min(m.width - 250, x + 16)) + 'px'; tip.style.top = (y > m.height * .62 ? y - tip.offsetHeight - 12 : y + 18) + 'px';
   });

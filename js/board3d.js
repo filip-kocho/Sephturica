@@ -151,12 +151,12 @@
     }
     return f;
   }
-  function borders(realms) {                 // raised gold edging around each region
-    const f = [], col = [.68, .45, .16, 0], box = (a, b, w, y0, y1) => { const d = norm([b[0] - a[0], 0, b[1] - a[1]]), s = [-d[2] * w, d[0] * w], t = w * .55, P = (p, k, y) => [p[0] + s[0] * k, y, p[1] + s[1] * k];
+  function borders(only, tint) {             // raised gold edging around each Realm, or an inner edge in its ruler's colour
+    const f = [], col = tint ? [...tint, 0] : [.68, .45, .16, 0], own = only >= 0, box = (a, b, w, y0, y1) => { const d = norm([b[0] - a[0], 0, b[1] - a[1]]), s = [-d[2] * w, d[0] * w], t = w * .55, P = (p, k, y) => [p[0] + s[0] * k, y, p[1] + s[1] * k];
       const q = (A0, B0, C0, D0, N) => [A0, B0, C0, A0, C0, D0].forEach(v => f.push(...v, .95, .85, ...N, 0, ...col)); const S = norm([s[0], w * .9, s[1]]), T = norm([-s[0], w * .9, -s[1]]), k = t / w;
       q(P(a, k, y1), P(b, k, y1), P(b, -k, y1), P(a, -k, y1), [0, 1, 0]); q(P(a, 1, y0), P(b, 1, y0), P(b, k, y1), P(a, k, y1), S); q(P(a, -1, y0), P(b, -1, y0), P(b, -k, y1), P(a, -k, y1), T); };
-    E.HEX.forEach((h, i) => { const [x, z] = at(i); for (let k = 0; k < 6; k++) { const a = Math.PI / 3 * k, nx = x + Math.sqrt(3) * Math.cos(a), nz = z + Math.sqrt(3) * Math.sin(a), j = HX.findIndex((_, q) => Math.hypot(at(q)[0] - nx, at(q)[1] - nz) < .1);
-      if (j >= 0 && (E.HEX[j].realm === h.realm || j < i)) continue; const c = b => [x + 1.0 * Math.cos(b), z + 1.0 * Math.sin(b)]; box(c(a - Math.PI / 6), c(a + Math.PI / 6), .05, -.06, .035); } });
+    E.HEX.forEach((h, i) => { if (own && h.realm !== only) return; const [x, z] = at(i); for (let k = 0; k < 6; k++) { const a = Math.PI / 3 * k, nx = x + Math.sqrt(3) * Math.cos(a), nz = z + Math.sqrt(3) * Math.sin(a), j = HX.findIndex((_, q) => Math.hypot(at(q)[0] - nx, at(q)[1] - nz) < .1);
+      if (j >= 0 && (E.HEX[j].realm === h.realm || (!own && j < i))) continue; if (own) { const q = b => { const u = [x + Math.cos(b), z + Math.sin(b)], d = Math.hypot(u[0] - at(only * 7)[0], u[1] - at(only * 7)[1]), m = (d - .1) / d; return [at(only * 7)[0] + (u[0] - at(only * 7)[0]) * m, at(only * 7)[1] + (u[1] - at(only * 7)[1]) * m]; }; box(q(a - Math.PI / 6), q(a + Math.PI / 6), .075, -.06, .05); continue; } const c = b => [x + 1.0 * Math.cos(b), z + 1.0 * Math.sin(b)]; box(c(a - Math.PI / 6), c(a + Math.PI / 6), .05, -.06, .035); } });
     return f;
   }
   const SCENE = { ember: ['volcano', 'ember'], frost: ['peak', 'pine'], verdant: ['oak', 'pine'], desert: ['dune', 'cactus'], mire: ['reed', 'reed'], stone: ['rock', 'rock'], void: ['shard', 'shard'] };
@@ -179,7 +179,7 @@
     const R = core(canvas, 2048); if (!R) return null;
     let cam = { yaw: 0, pitch: .84, zoom: 1, x: 0, z: 0 }, W = 1, H = 1, view = null, dirty = 2, dead = false, ready = false, owners = [], marks = {}, movers = [], last = 0, slow = 0, dpr = Math.min(2, devicePixelRatio || 1), fit = 20, lift = 0, turned = false;
     const castles = new Set(), figs = new Map(), fov = .46, time0 = performance.now(), props = [], kindOf = i => state.terr[i];
-    R.raw('land', land(E.HEX.map((h, i) => [...at(i), KINDS.indexOf(kindOf(i))]), 1.16)); R.raw('edge', borders(state.realms));
+    R.raw('land', land(E.HEX.map((h, i) => [...at(i), KINDS.indexOf(kindOf(i))]), 1.16)); R.raw('edge', borders(-1)); const rule = Array(7).fill(-1);
     E.HEX.forEach((h, i) => { const [x, z] = at(i), k = kindOf(i), home = E.homeOwner(state, i), [big, small] = SCENE[k];
       const spots = EDGE.map((p, j) => [p, rnd(i, j)]).sort((a, b) => a[1] - b[1]).slice(0, h.nexus || home >= 0 ? 2 : 3); spots.forEach(([p, r], j) => { if (h.nexus && Math.abs(p[0]) < .1) return; const m = j || big === 'volcano' || big === 'peak' || big === 'dune' ? small : big; props.push({ m, nx: h.nexus ? i : -1, x: x + p[0] + (r - .5) * .08, z: z + p[1] + (r - .5) * .06, y: -.02, s: (SIZE[m] || .5) * (.8 + r * .4) * (m === 'dune' ? .4 : 1), yaw: r * 6 }); });
       if (h.nexus) props.push({ m: 'nexus', x, z: z - .5, y: -.01, s: .82, yaw: .3 });  else if (rnd(i, 77) < .68) props.push({ m: big, x, z: z - .05, y: -.03, s: 0, full: SIZE[big] * (.85 + rnd(i, 5) * .25) * (big === 'oak' || big === 'pine' || big === 'rock' || big === 'shard' ? 1.25 : 1), yaw: big === 'peak' ? 0 : rnd(i, 9) * 6, open: i }); });
@@ -195,7 +195,7 @@
     const MARK = { own: [[1, .8, .25], .16, 1], go: [[.12, .92, 1], .34, 1], foe: [[1, .25, .16], .32, 1], sel: [[1, 1, 1], .24, 1] };
     function frame(now) {
       if (dead) return; if (!canvas.isConnected) { stop(); return; } requestAnimationFrame(frame);
-      if (!ready || !view) return; const t = (now - time0) / 1000; let moving = movers.length > 0; const list = [{ m: 'land', x: 0, z: 0, s: 1 }, { m: 'edge', x: 0, z: 0, s: 1 }];
+      if (!ready || !view) return; const t = (now - time0) / 1000; let moving = movers.length > 0; const list = [{ m: 'land', x: 0, z: 0, s: 1 }, { m: 'edge', x: 0, z: 0, s: 1 }]; rule.forEach((o, r) => { if (o >= 0) list.push({ m: 'rule' + r, x: 0, z: 0, s: 1 }); });
       for (const f of figs.values()) { const age = now - f.born; if (f.gone) { const k = clamp((now - f.gone) / 260, 0, 1); if (k >= 1) { figs.delete(f.key); moving = true; continue; } moving = true; list.push({ ...f, s: f.s * (1 - k), tilt: k * .9 }); continue; }
         let x = f.x, z = f.z; if (f.slide) { const k = ease(clamp((now - f.slide) / 280, 0, 1)); x = f.px + (f.x - f.px) * k; z = f.pz + (f.z - f.pz) * k; if (k < 1) moving = true; else f.slide = 0; f.cx = x; f.cz = z; }
         let y = 0, s = f.s; if (age < 420) { const k = clamp(age / 420, 0, 1); y = (1 - ease(k)) * 1.1; s *= ease(Math.min(1, k * 1.6)); moving = true; } list.push({ ...f, x, z, y, s, hot: f.hot ? .55 + .35 * Math.sin(t * 4) : 0 }); }
@@ -218,6 +218,7 @@
       sync(S) {
         S.P.forEach((P, p) => { if (P.home < 0 || castles.has(P.home)) return; castles.add(P.home); const [x, z] = at(P.home);      // the castle ring closes around the whole Nexus hex
           for (let i = props.length; i--;) if (props[i].nx === P.home) props.splice(i, 1); props.push({ m: 'castle', x, z, y: -.01, s: 1, yaw: 0, c: rgb(facOf(p).color) }); dirty = 2; });
+        for (let r = 0; r < 7; r++) { const o = E.ruler(S, r); if (o !== rule[r]) { rule[r] = o; if (o >= 0) R.raw('rule' + r, borders(r, rgb(facOf(o).color).map(v => v * v * .8))); dirty = 2; } }
         const now = performance.now(), want = new Set(); owners = S.hex.map(h => h.o);
         S.hex.forEach((h, i) => { if (h.o < 0) return; const F = facOf(h.o), [x, z] = at(i); for (const f of stand(h, F.key, rgb(F.color))) { const key = i + ':' + h.o + ':' + f.k; want.add(key); const old = figs.get(key), nx = x + f.x, nz = z + f.z; if (old && !old.gone) { if (Math.abs(old.x - nx) + Math.abs(old.z - nz) > .001) { old.px = old.cx === undefined ? old.x : old.cx; old.pz = old.cz === undefined ? old.z : old.cz; old.slide = now; old.x = nx; old.z = nz; } continue; } figs.set(key, { ...f, key, hex: i, x: nx, z: nz, born: first || calm || arrived === i ? -1e9 : now }); } });
         for (const f of figs.values()) if (!want.has(f.key) && !f.gone) f.gone = calm || f.hex === arrived ? -1e9 : now; first = false; arrived = null; movers = []; dirty = 2;

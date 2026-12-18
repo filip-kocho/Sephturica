@@ -20,15 +20,18 @@
     maxMonsters: 2,          // per group
     spies: 3,
     nexusDefense: 2,         // Strength bonus for whoever defends a Nexus
-    outriderPenalty: 1,      // Strength lost when the Emberborn's extra hex starts a battle
+    outriderPenalty: 2,      // Strength lost when the Emberborn's extra hex starts a battle
     whisperStrength: 2,      // Strength the Covenant gains against a Group it spies on
     whisperAether: 1,        // Aether the Covenant gains per Spy action
     spySteal: 1,             // Aether each Spy on a rival Nexus steals at the start of your turn
     spyDice: 1,              // Battle Dice a Group loses when the enemy has a Spy on it
     winSigils: 1,            // for winning a battle
     heroSigils: 0,           // more for defeating a Group with a Hero
-    nexusMajority: { 2: 5, 3: 4, 4: 4 },   // Nexuses to hold, by player count
-    targets: { skirmish: 5, standard: 8, epic: 12 },
+    nexusMajority: { 2: 6, 3: 5, 4: 4 },   // Nexuses to hold, by player count
+    nexusShort: { 2: 5, 3: 4, 4: 4 },      // the same for a Skirmish
+    targets: { skirmish: 8, standard: 12, epic: 15 },
+    realmHexes: 2,           // hexes you need besides its Nexus to rule a Realm
+    realmAether: 2,          // Aether each Realm you rule gives at the start of your turn
   };
 
   // Die faces: 0 miss; 1, 2, 3 Hits (swords, each adds 1); 'D', 'DD' Deaths (skulls, each kills 1 enemy army, adds nothing); 'HD' one of each
@@ -50,7 +53,7 @@
   const FACTIONS = {
     covenant: { name: 'Umbral Covenant', hero: 'Nyxara', title: 'the Veilweaver', color: '#a56bff', dark: '#3d1d73',
       power: 'Whisper Network', text: 'Espionage costs you 1 \u00c6 less, and each Spy action gains you 1 \u00c6. Your Spies steal \u00c6 from any rival hex, not only Nexuses. You gain +2 Strength against a Group you spy on.',
-      strength: 2, die: [0, 1, 2, 'D', 'HD', 'HD'], short: 'Spies steal from any hex, +2 Strength against Groups you spy on, each Spy action +1 \u00c6' },
+      strength: 2, die: [1, 1, 2, 'D', 'HD', 'HD'], short: 'Spies steal from any hex, +2 Strength against Groups you spy on, each Spy action +1 \u00c6' },
     pact: { name: 'Verdant Pact', hero: 'Thorne', title: 'the Rootwarden', color: '#58c46a', dark: '#17492a',
       power: 'Living March', text: 'Whenever you recruit, you may also place armies on your Hero\u2019s hex.',
       strength: 2, die: [0, 0, 1, 1, 2, 2], short: 'Recruits may also arrive at your Hero' },
@@ -58,8 +61,8 @@
       power: 'Unbroken', text: 'Your Hero has Strength 3 instead of 2.',
       strength: 3, die: [1, 1, 1, 1, 2, 'D'], short: 'Hero Strength 3 instead of 2' },
     emberborn: { name: 'Emberborn', hero: 'Sera Ashwind', title: 'the Wildfire', color: '#ff7a33', dark: '#6e2a0c',
-      power: 'Outrider', text: 'A Group that includes your Hero marches 1 extra hex. If that extra hex starts a battle, the Group has \u22121 Strength.',
-      strength: 2, die: [0, 0, 1, 2, 'HD', 'DD'], short: 'Hero\u2019s Group marches +1 hex (\u22121 Strength if that hex starts a battle)' },
+      power: 'Outrider', text: 'A Group that includes your Hero marches 1 extra hex. If that extra hex starts a battle, the Group has \u22122 Strength.',
+      strength: 2, die: [0, 0, 1, 2, 'HD', 'DD'], short: 'Hero\u2019s Group marches +1 hex (\u22122 Strength if that hex starts a battle)' },
     sunspire: { name: 'Sunspire Court', hero: 'Ishara', title: 'the Sunseer', color: '#ffd84d', dark: '#6b4d08',
       power: 'Golden Tongue', text: 'Conclave tiles cost you 1 \u00c6 less, and you may buy 2 tiles per turn.',
       strength: 2, die: [1, 1, 2, 2, 2, 'HD'], short: 'Conclave tiles cost 1 \u00c6 less, buy 2 per turn' },
@@ -68,7 +71,7 @@
       strength: 2, die: [0, 1, 1, 2, 'D', 'DD'], short: 'Monsters cost 1 \u00c6 less, +1 Strength each beside the Hero' },
     cradle: { name: 'Cradle Guard', hero: 'Brannoc', title: 'the Stonefather', color: '#ee5d86', dark: '#641c36',
       power: 'Bulwark', text: 'Your Groups have +1 Strength while defending, and lose 1 fewer army there.',
-      strength: 2, die: [0, 1, 2, 2, 2, 'D'], short: 'Defending: +1 Strength and lose 1 fewer army' },
+      strength: 2, die: [0, 1, 2, 2, 2, 'HD'], short: 'Defending: +1 Strength and lose 1 fewer army' },
   };
 
   const SUITS = { march: 'March', recruit: 'Recruit', gather: 'Gather', spy: 'Espionage' };
@@ -109,8 +112,8 @@
     grovecall:  { name: 'Grove Call', suit: 'recruit', hero: 'pact', tiers: [[free(1), ae(1)], [free(2), ae(1)], [free(4), draw(1)]], sac: [free(3)] },
     vanguard:   { name: 'Iron Vanguard', suit: 'march', hero: 'legion', tiers: [[m(1, { atk: 1 })], [m(2, { atk: 1 })], [m(3, { atk: 3 })]], sac: [m(1, { atk: 2 })] },
     winterlevy: { name: 'Winter Levy', suit: 'recruit', hero: 'legion', tiers: [[r(2), ward(1)], [free(2), ward(1)], [free(4), ward(2)]], sac: [free(2), ward(1)] },
-    wildcharge: { name: 'Wildfire Charge', suit: 'march', hero: 'emberborn', tiers: [[m(2)], [m(1), m(1)], [m(2, { atk: 1 }), m(2, { atk: 1 })]], sac: [m(2)] },
-    stoke:      { name: 'Stoke the Flames', suit: 'gather', hero: 'emberborn', tiers: [[ae(1), draw(1)], [ae(1), surge(1)], [ae(3), surge(1)]], sac: [ae(2), draw(1)] },
+    wildcharge: { name: 'Wildfire Charge', suit: 'march', hero: 'emberborn', tiers: [[m(2)], [m(1), m(1)], [m(2, { atk: 1 }), m(1)]], sac: [m(2)] },
+    stoke:      { name: 'Stoke the Flames', suit: 'gather', hero: 'emberborn', tiers: [[ae(1), draw(1)], [ae(2), draw(1)], [ae(3), surge(1)]], sac: [ae(2), draw(1)] },
     caravan:    { name: 'Sun Caravan', suit: 'gather', hero: 'sunspire', tiers: [[ae(1), deal(1)], [ae(2), deal(1)], [ae(4), deal(2), draw(1)]], sac: [ae(2), deal(2)] },
     mirage:     { name: 'Mirage Step', suit: 'march', hero: 'sunspire', tiers: [[m(1), draw(1)], [m(2), draw(1)], [m(3), surge(1)]], sac: [m(1), draw(1)] },
     beastrite:  { name: 'Beast Rite', suit: 'gather', hero: 'mirekin', tiers: [[ae(1), pact(1)], [ae(1), pact(2, { any: 1 })], [ae(2), pact(5, { any: 1 })]], sac: [ae(4)] },

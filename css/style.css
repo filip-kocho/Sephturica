@@ -36,6 +36,7 @@ main{grid-area:m;position:relative;min-height:0;display:flex;flex-direction:colu
 .hex .hit{fill:#fff;fill-opacity:0;stroke:none}.hex:hover .hit{fill-opacity:.2!important}.hex[role]{cursor:pointer;outline:none}.hex:focus-visible .glow{stroke:#fff}
 .glow{fill:#ffe9a8;fill-opacity:.2;stroke:#ffe29a;stroke-width:4;animation:pulse 1.500s ease-in-out infinite}.own .glow{fill-opacity:.05;stroke:#fff;stroke-width:3}.sel .glow{fill-opacity:.3;stroke:#fff;animation:none}.foe .glow{fill:#ff4a33;fill-opacity:.3;stroke:#ff6b52}.aim .glow{fill-opacity:.55;stroke-width:6;animation:none}
 @keyframes pulse{50%{stroke-opacity:.4}}.beam{animation:beam 4s ease-in-out infinite}@keyframes beam{50%{opacity:.45}}
+.realm{pointer-events:none}.realm text{font:600 12px var(--display);letter-spacing:.04em;fill:var(--c,#f6e2ae);paint-order:stroke;stroke:#0e0816;stroke-width:4px;stroke-linejoin:round}
 .num{font:700 19px var(--display);fill:#fff8e4}
 #tip{position:absolute;pointer-events:none;opacity:0;width:240px;background:#120c1cf2;border:1px solid #5a447a;border-radius:6px;padding:8px 10px;font-size:12.500px;z-index:3}#tip.on{opacity:1}#tip b,#tip span,#tip small{display:block}#tip b{color:var(--gold2)}#tip small{color:var(--dim);margin-top:3px}
 

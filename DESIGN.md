@@ -4,6 +4,25 @@ Your rulebook (`SEPHTURICA.docx`) is the source. This file lists every rule I ch
 
 **To play:** open `index.html` in a browser. No installation or internet is needed.
 
+## Version 11: longer games and Realms
+
+**Length.** Games were too short, and a higher Sigil target alone did not help: two-player games then simply ended by Nexuses.
+
+| Length | Sigils | Nexuses to hold with 2 / 3 / 4 players |
+|---|---|---|
+| Skirmish (the old Standard) | 8 | 5 / 4 / 4 |
+| Standard | 12 | 6 / 5 / 4 |
+| Epic | 15 | 6 / 5 / 4 |
+
+**Realms** replace the mixed terrain groups. The golden borders had no rule behind them, and three odd hexes in every group made the map hard to read.
+- A Realm is named after its main terrain, which covers 5 of its 7 hexes, the Nexus included. The other 2 are side by side and share one other terrain. Every terrain still appears 7 times.
+- You **rule** a Realm while you hold its Nexus and at least 2 more of its hexes. The inner border and the name take your colour.
+- Each Realm you rule gives 2 Æ at the start of your turn (`realmAether`, `realmHexes`). With 1 Æ the computer began only 7–17% of its turns ruling a Realm, with 2 Æ 26–40%. Needing only one extra hex made it almost automatic (46–75%). These come from 6 to 10 games per setting.
+
+**Hero changes** after the balance tests of the longer game:
+- Sera: −2 Strength instead of −1 when her extra hex starts a battle. Wildfire Charge L3 is March 2 with +1 Strength, then March 1. Stoke the Flames L2 is +2 Æ and +1 Draw. She won 51% of three-player games before the last two changes.
+- Nyxara: a Hit replaces the Miss on her die. Brannoc: his Death face also adds 1 Strength.
+
 ## Version 10: your battle rules, seven Heroes and mixed terrain
 
 **Battle, as you described it**
@@ -44,15 +63,15 @@ What I added to make it work:
 
 | Hero | Strength | Die | Ability | Signature hexes |
 |---|---|---|---|---|
-| Nyxara, Umbral Covenant | 2 | Miss, +1, +2, 2 × +1 and Kill 1, Kill 1 | Espionage costs you 1 Æ less, and each Spy action gains you 1 Æ. Your Spies steal Æ from any rival hex, not only Nexuses. You gain +2 Strength against a Group you spy on. | Veilwalk, Night Tithe |
+| Nyxara, Umbral Covenant | 2 | 2 × +1, +2, 2 × +1 and Kill 1, Kill 1 | Espionage costs you 1 Æ less, and each Spy action gains you 1 Æ. Your Spies steal Æ from any rival hex, not only Nexuses. You gain +2 Strength against a Group you spy on. | Veilwalk, Night Tithe |
 | Thorne, Verdant Pact | 2 | 2 × Miss, 2 × +1, 2 × +2 | Whenever you recruit, you may also place armies on your Hero’s hex. | Rootpath, Grove Call |
 | Kael Vorn, Frostborn Legion | 3 | 4 × +1, +2, Kill 1 | Your Hero has Strength 3 instead of 2. | Iron Vanguard, Winter Levy |
-| Sera Ashwind, Emberborn | 2 | 2 × Miss, +1, +2, +1 and Kill 1, Kill 2 | A Group that includes your Hero marches 1 extra hex. If that extra hex starts a battle, the Group has −1 Strength. | Wildfire Charge, Stoke the Flames |
+| Sera Ashwind, Emberborn | 2 | 2 × Miss, +1, +2, +1 and Kill 1, Kill 2 | A Group that includes your Hero marches 1 extra hex. If that extra hex starts a battle, the Group has −2 Strength. | Wildfire Charge, Stoke the Flames |
 | Ishara, Sunspire Court | 2 | 2 × +1, 3 × +2, +1 and Kill 1 | Conclave tiles cost you 1 Æ less, and you may buy 2 tiles per turn. | Sun Caravan, Mirage Step |
 | Morgha, Mirekin | 2 | Miss, 2 × +1, +2, Kill 1, Kill 2 | Monsters cost you 1 Æ less. Each Monster that fights beside your Hero gives +1 Strength. | Beast Rite, Poison Fen |
-| Brannoc, Cradle Guard | 2 | Miss, +1, 3 × +2, Kill 1 | Your Groups have +1 Strength while defending, and lose 1 fewer army there. | Shieldwall, Deep Forges |
+| Brannoc, Cradle Guard | 2 | Miss, +1, 3 × +2, +1 and Kill 1 | Your Groups have +1 Strength while defending, and lose 1 fewer army there. | Shieldwall, Deep Forges |
 
-**Map:** each region has one dominant terrain on 4 of its 7 hexes, the Nexus included, and three other terrains. Every terrain appears exactly 7 times.
+**Map:** see Version 11.
 
 **Marching:** you click the figures that go. The rest stay and keep the hex.
 
@@ -185,7 +204,7 @@ What I decided to make that work:
 | §7.4 Espionage costs 2 Æ | 2 Æ at L1, 1 Æ at L2, two free actions at L3 | Tier scaling |
 | §5 Frostmarch, both sides –1 Attack | Both sides roll one fewer army die | The two penalties cancelled out |
 | §12 Monsters advance each turn | They advance at the end of their renter's turn | A rental lasts the same with 2 or 4 players |
-| §18 Majority of Nexuses wins at once | Hold them until your next turn starts: **5** with 2 players, **4** with 3 or 4 | Rivals get a reply. With 4, two-player games became a race that favoured the fast faction |
+| §18 Majority of Nexuses wins at once | Hold them until your next turn starts: the number is in Version 11 | Rivals get a reply. With 4, two-player games became a race that favoured the fast faction |
 
 ## Gaps I filled
 
@@ -203,7 +222,7 @@ What I decided to make that work:
 
 **Exhausted Monsters (§12):** a Monster whose Group loses a battle moves 1 extra period, unless it is Steadfast.
 
-**Sigils:** 1 for winning a battle. Targets: Skirmish 5, Standard 8, Epic 12.
+**Sigils:** 1 for winning a battle. Targets: see Version 11.
 
 **Monsters:** at most 2 per Group. They join your Hero or a Nexus you hold, and can never be left alone.
 
@@ -215,27 +234,28 @@ What I decided to make that work:
 - **24 Conclave designs** on top of the four basic actions: 18 with two copies each, and six Relics with one. Fourteen signature hexes, two per Hero, never appear in the Conclave.
 
 ## Balance
-Measured for Version 10 with the computer playing itself on Standard length, 400 fresh games per player count. These are computer results, not proof of how people will play.
+Measured for Version 11 with the computer playing itself on Standard length, 210 fresh games per player count. These are computer results, not proof of how people will play.
 
 | Win rate | 2 players | 3 players | 4 players |
 |---|---|---|---|
 | Even | 50% | 33% | 25% |
-| Nyxara | 54% | 31% | 17% |
-| Thorne | 44% | 31% | 21% |
-| Kael Vorn | 55% | 36% | 32% |
-| Sera Ashwind | 53% | 38% | 32% |
-| Ishara | 50% | 29% | 26% |
-| Morgha | 48% | 31% | 30% |
-| Brannoc | 46% | 38% | 17% |
-| Median rounds | 14 | 13 | 13 |
-| Won by holding Nexuses | 46% | 35% | 3% |
+| Nyxara | 42% | 30% | 17% |
+| Thorne | 50% | 28% | 27% |
+| Kael Vorn | 44% | 33% | 20% |
+| Sera Ashwind | 45% | 36% | 29% |
+| Ishara | 51% | 51% | 40% |
+| Morgha | 54% | 33% | 17% |
+| Brannoc | 63% | 23% | 25% |
+| Median rounds | 20 | 17 | 16 |
+| Won by holding Nexuses | 5% | 3% | 6% |
 
 Things to watch with real players:
-- Each Hero played only part of these games, so a gap of about 7 to 9 points can still be chance.
-- With 4 players, Nyxara and Brannoc look weak (17%), and Kael Vorn and Sera Ashwind strong (32%).
-- The attacker wins 75–77% of battles, because players choose their fights.
-- With 4 players almost every win comes from Sigils, not Nexuses.
-- Win rate by seat: 48/52 with 2 players, 33/36/32 with 3, 28/21/23/28 with 4.
+- Each Hero played only part of these games, so a gap of about 8 to 13 points can still be chance.
+- Ishara was high in this run (51% and 40%). With the same Hero in the two runs before it she won 37% and 29% with 3 players, 28% and 20% with 4. Test her again before changing her.
+- Nyxara stays weak with 4 players (13–18% in three runs).
+- The attacker wins 81–82% of battles, up from 75–77% in Version 10.
+- Almost every win comes from Sigils, not Nexuses.
+- Win rate by seat: 50/50 with 2 players, 37/25/38 with 3, 25/21/26/27 with 4.
 
 ## Files
 - Before publishing an update, raise every `v=` number in `index.html` by one. Otherwise returning visitors can get a mix of old and new files for 10 minutes

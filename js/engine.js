@@ -37,17 +37,18 @@
   }
 
   /* ---------- setup ---------- */
+  const throneFor = (n, target) => (target <= C.targets.skirmish ? C.nexusShort : C.nexusMajority)[n];
   function newGame(opts) {
     const n = opts.players.length;
     const s = {
-      v: 5, rng: (opts.seed || 1) | 0, target: opts.target || C.targets.standard, throne: C.nexusMajority[opts.players.length], n, turn: n - 1, round: 1,
+      v: 5, rng: (opts.seed || 1) | 0, target: opts.target || C.targets.standard, throne: throneFor(opts.players.length, opts.target || C.targets.standard), n, turn: n - 1, round: 1,
       phase: 'setup', pending: [], plays: 0, summoned: false, pactN: 0, pactAny: 0, bought: 0, deal: 0,
       winner: -1, why: '', realms: [], terr: [], retreat: null, hex: HEX.map(() => ({ o: -1, a: 0, h: 0, m: [], s: [] })),
       P: [], market: [], decks: { 1: [], 2: [], 3: [] }, uid: 1, log: [], ev: [],
     };
-    // each region has its own dominant terrain on 4 hexes, its Nexus included, and 3 other terrains; every terrain appears 7 times in all
-    const kinds = s.realms = shuffle(s, Object.keys(D.TERRAIN)), shift = shuffle(s, [1, 2, 3, 4, 5, 6]).slice(0, 3);
-    kinds.forEach((k, r) => { s.terr.push(k, ...shuffle(s, [k, k, k, ...shift.map(d => kinds[(r + d) % 7])])); });
+    // a Realm is named after its main terrain: 5 hexes, its Nexus included, and 2 neighbouring hexes of one other terrain; every terrain appears 7 times in all
+    const kinds = s.realms = shuffle(s, Object.keys(D.TERRAIN)), shift = 1 + Math.floor(rnd(s) * 6);
+    kinds.forEach((k, r) => { const a = Math.floor(rnd(s) * 6); s.terr.push(k, ...DIRS.map((_, d) => (d === a || d === (a + 1) % 6 ? kinds[(r + shift) % 7] : k))); });
     const mk = c => ({ u: s.uid++, c });
     opts.players.forEach((pl, i) => {
       s.P.push({
@@ -72,6 +73,9 @@
 
   /* ---------- queries ---------- */
   const terrain = (s, i) => D.TERRAIN[s.terr[i]];
+  // whoever holds a Realm's Nexus and enough of its other hexes rules it; -1 = nobody
+  const ruler = (s, r) => { const o = s.hex[r * 7].o; if (o < 0) return -1; let n = 0; for (let k = 1; k < 7; k++) if (s.hex[r * 7 + k].o === o) n++; return n >= C.realmHexes ? o : -1; };
+  const realmsOf = (s, p) => s.realms.map((_, r) => r).filter(r => ruler(s, r) === p);
   const nexuses = (s, p) => NEXUS.filter(i => s.hex[i].o === p).length;
   const heroHex = (s, p) => s.hex.findIndex(h => h.o === p && h.h);
   const spiesOut = (s, p) => s.hex.reduce((t, h) => t + h.s.filter(x => x === p).length, 0);
@@ -347,6 +351,8 @@
     let got = 0;                       // Spies on rival Nexuses steal at the start of your turn
     s.hex.forEach((h, i) => { if (h.o >= 0 && h.o !== s.turn && h.s.includes(s.turn) && (HEX[i].nexus || P.faction === 'covenant')) { const t = Math.min(C.spySteal, s.P[h.o].ae); s.P[h.o].ae -= t; got += t; } });
     if (got) { P.ae += got; log(s, s.turn, 'steals ' + got + ' \u00c6 with Spies'); s.ev.push({ k: 'siphon', p: s.turn, n: got }); }
+    const mine = realmsOf(s, s.turn).length * C.realmAether;
+    if (mine) { P.ae += mine; log(s, s.turn, 'gains ' + mine + ' \u00c6 from ruled Realms'); s.ev.push({ k: 'realm', p: s.turn, n: mine }); }
     drawCards(s, s.turn, Math.max(0, C.handLimit - P.hand.length));
     s.ev.push({ k: 'turn', p: s.turn });
   }
@@ -524,7 +530,7 @@
   }
 
   const actor = s => (s.retreat ? s.retreat.p : s.turn);      // whose decision it is now
-  const E = { actor, buys, signature, settleSpots, price, canBuy, rankOf, HEX, NB, NEXUS, DIST, SLOT_TIER, SUPPORT, newGame, clone, act, rnd, terrain, nexuses, heroHex, spiesOut, homeOwner, deckSize, slotOpen, openSlots, links, TOUCH, stretch, renter,
+  const E = { ruler, realmsOf, throneFor, actor, buys, signature, settleSpots, price, canBuy, rankOf, HEX, NB, NEXUS, DIST, SLOT_TIER, SUPPORT, newGame, clone, act, rnd, terrain, nexuses, heroHex, spiesOut, homeOwner, deckSize, slotOpen, openSlots, links, TOUCH, stretch, renter,
     monsterFree, hops, reach, validForce, recruitSpots, spyCost, spyOptions, killTargets, summonCost, summonSpots, canSummon, battleSetup, odds };
   root.SEPH.engine = E;
   if (typeof module !== 'undefined') module.exports = E;
