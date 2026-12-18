@@ -300,7 +300,7 @@ Things to watch with real players:
 - The attacker wins 80–82% of battles, up from 75–77% in Version 10.
 - Almost every win comes from Sigils, not Nexuses.
 - In an earlier test, 1 of 630 games had no winner after 60 rounds. A rare stalemate is possible.
-- Win rate by seat: 50/50 with 2 players, 40/28/33 with 3, 29/23/24/23 with 4. The first seat has been above even with 3 players in the last five tests (36–47%), so it probably has a small edge.
+- Win rate by seat: 50/50 with 2 players, 40/28/33 with 3, 29/23/24/23 with 4. The first seat has been above even with 3 players in the last four tests (36–47%), so it probably has a small edge.
 
 ## Files
 - Before publishing an update, raise every `v=` number in `index.html` by one. Otherwise returning visitors can get a mix of old and new files for 10 minutes
