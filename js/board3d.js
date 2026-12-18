@@ -178,7 +178,7 @@
   function board(canvas, state, facOf, onCamera) {
     const R = core(canvas, 2048); if (!R) return null;
     let cam = { yaw: 0, pitch: .84, zoom: 1, x: 0, z: 0 }, W = 1, H = 1, view = null, dirty = 2, dead = false, ready = false, owners = [], marks = {}, movers = [], last = 0, slow = 0, dpr = Math.min(2, devicePixelRatio || 1), fit = 20, lift = 0, turned = false;
-    const castles = new Set(), figs = new Map(), fov = .46, time0 = performance.now(), props = [], kindOf = i => state.terr[i];
+    const castles = new Map(), figs = new Map(), fov = .46, time0 = performance.now(), props = [], kindOf = i => state.terr[i];
     R.raw('land', land(E.HEX.map((h, i) => [...at(i), KINDS.indexOf(kindOf(i))]), 1.16)); R.raw('edge', borders(-1)); const rule = Array(7).fill(-1);
     E.HEX.forEach((h, i) => { const [x, z] = at(i), k = kindOf(i), home = E.homeOwner(state, i), [big, small] = SCENE[k];
       const spots = EDGE.map((p, j) => [p, rnd(i, j)]).sort((a, b) => a[1] - b[1]).slice(0, h.nexus || home >= 0 ? 2 : 3); spots.forEach(([p, r], j) => { if (h.nexus && Math.abs(p[0]) < .1) return; const m = j || big === 'volcano' || big === 'peak' || big === 'dune' ? small : big; props.push({ m, nx: h.nexus ? i : -1, x: x + p[0] + (r - .5) * .08, z: z + p[1] + (r - .5) * .06, y: -.02, s: (SIZE[m] || .5) * (.8 + r * .4) * (m === 'dune' ? .4 : 1), yaw: r * 6 }); });
@@ -199,7 +199,7 @@
       for (const f of figs.values()) { const age = now - f.born; if (f.gone) { const k = clamp((now - f.gone) / 260, 0, 1); if (k >= 1) { figs.delete(f.key); moving = true; continue; } moving = true; list.push({ ...f, s: f.s * (1 - k), tilt: k * .9 }); continue; }
         let x = f.x, z = f.z; if (f.slide) { const k = ease(clamp((now - f.slide) / 280, 0, 1)); x = f.px + (f.x - f.px) * k; z = f.pz + (f.z - f.pz) * k; if (k < 1) moving = true; else f.slide = 0; f.cx = x; f.cz = z; }
         let y = 0, s = f.s; if (age < 420) { const k = clamp(age / 420, 0, 1); y = (1 - ease(k)) * 1.1; s *= ease(Math.min(1, k * 1.6)); moving = true; } list.push({ ...f, x, z, y, s, hot: f.hot ? .55 + .35 * Math.sin(t * 4) : 0 }); }
-      for (const p of props) { if (p.open !== undefined) { const to = owners[p.open] >= 0 ? 0 : p.full; if (Math.abs(p.s - to) > .005) { p.s += (to - p.s) * .2; moving = true; } else p.s = to; } list.push(p); }
+      for (const p of props) { if (p.rise && p.y < -.01) { p.y = Math.min(-.01, p.y + (.03 - p.y) * .09); moving = true; } if (p.open !== undefined) { const to = owners[p.open] >= 0 ? 0 : p.full; if (Math.abs(p.s - to) > .005) { p.s += (to - p.s) * .2; moving = true; } else p.s = to; } list.push(p); }
       for (const m of movers) { const n = m.path.length - 1, k = clamp((now - m.t0) / m.ms, 0, 1) * (n - (m.stop || 0)), a = Math.min(n - 1, Math.floor(k)), u = k - a, A0 = at(m.path[a]), B0 = at(m.path[a + 1]), dx = B0[0] - A0[0], dz = B0[1] - A0[1], yaw = Math.atan2(dx, dz); for (const f of m.figs) list.push({ ...f, x: A0[0] + dx * u + f.x, z: A0[1] + dz * u + f.z, y: Math.abs(Math.sin(u * Math.PI * 2 + (f.x * 3))) * .12 * (k >= n - (m.stop || 0) ? 0 : 1) + Math.sin(u * Math.PI) * .12, yaw: yaw * .75 }); if (now - m.t0 >= m.ms && m.done) { const d = m.done; m.done = null; d(); } }
       const still = !moving && !dirty, busy = !still || turned; turned = false; if (!busy && (calm || slow > 3 || now - last < 48 || document.querySelector('#modal.on'))) return; const gap = now - last; last = now;
       if (busy && gap > 70 && gap < 400) { if (++slow === 12 && dpr > 1) { dpr = 1; slow = 0; resize(); } } else if (slow && gap < 40) slow -= .25;
@@ -216,8 +216,9 @@
       at, point, stop, project: i => corner0(i), get cam() { return cam; },
       // show a state; figures that appear drop in, figures that leave shrink away
       sync(S) {
-        S.P.forEach((P, p) => { if (P.home < 0 || castles.has(P.home)) return; castles.add(P.home); const [x, z] = at(P.home);      // the castle ring closes around the whole Nexus hex
-          for (let i = props.length; i--;) if (props[i].nx === P.home) props.splice(i, 1); props.push({ m: 'castle', x, z, y: -.01, s: 1, yaw: 0, c: rgb(facOf(p).color) }); dirty = 2; });
+        E.NEXUS.forEach(n => { const p = E.castleOf(S, n), old = castles.get(n); if (p < 0 ? old === undefined : old === p) return; const [x, z] = at(n);      // the castle ring closes around the whole Nexus hex
+          for (let i = props.length; i--;) if (props[i].nx === n || props[i].castle === n) props.splice(i, 1);
+          if (p < 0) castles.delete(n); else { castles.set(n, p); props.push({ m: 'castle', castle: n, x, z, y: first || calm || old !== undefined ? -.01 : -.5, rise: 1, s: 1, yaw: 0, c: rgb(facOf(p).color) }); } dirty = 2; });
         for (let r = 0; r < 7; r++) { const o = E.ruler(S, r); if (o !== rule[r]) { rule[r] = o; if (o >= 0) R.raw('rule' + r, borders(r, rgb(facOf(o).color).map(v => v * v * .8))); dirty = 2; } }
         const now = performance.now(), want = new Set(); owners = S.hex.map(h => h.o);
         S.hex.forEach((h, i) => { if (h.o < 0) return; const F = facOf(h.o), [x, z] = at(i); for (const f of stand(h, F.key, rgb(F.color))) { const key = i + ':' + h.o + ':' + f.k; want.add(key); const old = figs.get(key), nx = x + f.x, nz = z + f.z; if (old && !old.gone) { if (Math.abs(old.x - nx) + Math.abs(old.z - nz) > .001) { old.px = old.cx === undefined ? old.x : old.cx; old.pz = old.cz === undefined ? old.z : old.cz; old.slide = now; old.x = nx; old.z = nz; } continue; } figs.set(key, { ...f, key, hex: i, x: nx, z: nz, born: first || calm || arrived === i ? -1e9 : now }); } });

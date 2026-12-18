@@ -103,7 +103,7 @@
   const CARDS = {
     // --- the basic hexes in every starting bag
     march:   { name: 'March', suit: 'march', basic: 1, tiers: [[m(1)], [m(2)], [m(3, { atk: 1 })]], sac: [m(1)] },
-    recruit: { name: 'Recruit', suit: 'recruit', basic: 1, tiers: [[r(2)], [r(3)], [r(5, { at: 'nexus' })]], sac: [free(2)] },
+    recruit: { name: 'Recruit', suit: 'recruit', basic: 1, tiers: [[r(2)], [r(3)], [r(5, { at: 'field' })]], sac: [free(2)] },
     gather:  { name: 'Gather', suit: 'gather', basic: 1, tiers: [[g(0)], [g(1)], [g(3)]], sac: [ae(3)] },
     spy:     { name: 'Espionage', suit: 'spy', basic: 1, tiers: [[sp(1)], [sp(0), draw(1)], [sp(0), sp(0)]], sac: [sp(0)] },
 
@@ -120,15 +120,15 @@
     mirage:     { name: 'Mirage Step', suit: 'march', hero: 'sunspire', tiers: [[m(1), draw(1)], [m(2), draw(1)], [m(3), surge(1)]], sac: [m(1), draw(1)] },
     beastrite:  { name: 'Beast Rite', suit: 'gather', hero: 'mirekin', tiers: [[ae(1), pact(1)], [ae(1), pact(2, { any: 1 })], [ae(2), pact(5, { any: 1 })]], sac: [ae(4)] },
     poisonfen:  { name: 'Poison Fen', suit: 'spy', hero: 'mirekin', tiers: [[kill(1)], [kill(0)], [kill(0), kill(0)]], sac: [kill(0)] },
-    shieldwall: { name: 'Shieldwall', suit: 'recruit', hero: 'cradle', tiers: [[ward(2), r(2)], [ward(2), free(2)], [ward(3), free(3, 'nexus')]], sac: [ward(2), free(1)] },
+    shieldwall: { name: 'Shieldwall', suit: 'recruit', hero: 'cradle', tiers: [[ward(2), r(2)], [ward(2), free(2)], [ward(3), free(3, 'field')]], sac: [ward(2), free(1)] },
     deepforge:  { name: 'Deep Forges', suit: 'gather', hero: 'cradle', tiers: [[ae(2)], [ae(2), free(1)], [ae(3), free(2)]], sac: [ae(3), free(1)] },
 
     // --- Conclave, Acolyte row
     stormstride: { name: 'Stormstride', suit: 'march', rank: 1, price: 3, tiers: [[m(2)], [m(3)], [m(4, { atk: 1 })]], sac: [m(2)] },
     warhorn:     { name: 'Warhorn of Ash', suit: 'march', rank: 1, price: 3, tiers: [[m(1, { atk: 1 })], [m(2, { atk: 1 })], [m(2, { atk: 3 })]], sac: [m(1, { atk: 2 })] },
-    levy:        { name: 'Levy of the Faithful', suit: 'recruit', rank: 1, price: 3, tiers: [[r(2, { at: 'nexus' })], [r(3, { at: 'nexus' })], [free(4, 'nexus')]], sac: [free(2, 'nexus')] },
+    levy:        { name: 'Levy of the Faithful', suit: 'recruit', rank: 1, price: 3, tiers: [[r(2, { at: 'field' })], [r(3, { at: 'field' })], [free(4, 'field')]], sac: [free(2, 'field')] },
     muster:      { name: 'Hearthfire Muster', suit: 'recruit', rank: 1, price: 3, tiers: [[free(1), draw(1)], [free(2)], [free(4)]], sac: [free(3)] },
-    aegis:       { name: 'Aegis Rune', suit: 'recruit', rank: 1, price: 2, tiers: [[ward(1), ae(1)], [ward(2), r(2)], [ward(3), free(3, 'nexus')]], sac: [ward(2), free(1)] },
+    aegis:       { name: 'Aegis Rune', suit: 'recruit', rank: 1, price: 2, tiers: [[ward(1), ae(1)], [ward(2), r(2)], [ward(3), free(3, 'field')]], sac: [ward(2), free(1)] },
     well:        { name: 'Aether Well', suit: 'gather', rank: 1, price: 3, tiers: [[ae(2)], [ae(2), draw(1)], [ae(4), surge(1)]], sac: [ae(5)] },
     tithe:       { name: 'Tithe of Stars', suit: 'gather', rank: 1, price: 2, tiers: [[g(0)], [g(0), draw(1)], [g(1), draw(2)]], sac: [draw(2)] },
     primalpact:  { name: 'Primal Pact', suit: 'gather', rank: 1, price: 2, tiers: [[ae(1), pact(1)], [ae(1), pact(3)], [pact(5, { any: 1 })]], sac: [ae(4)] },
@@ -137,7 +137,7 @@
     forgery:     { name: 'Sigil Forgery', suit: 'spy', rank: 1, price: 2, tiers: [[deal(2)], [deal(2), sp(0)], [deal(4), surge(1)]], sac: [deal(3)] },
 
     // --- Conclave, Master row
-    columns:     { name: 'Twin Columns', suit: 'march', rank: 2, price: 5, tiers: [[m(2)], [m(1), m(1)], [m(2), m(2)]], sac: [free(3, 'nexus')] },
+    columns:     { name: 'Twin Columns', suit: 'march', rank: 2, price: 5, tiers: [[m(2)], [m(1), m(1)], [m(2), m(2)]], sac: [free(3, 'field')] },
     bloodbanner: { name: 'Blood Banner', suit: 'march', rank: 2, price: 5, tiers: [[m(1, { atk: 1 })], [m(2, { atk: 2 })], [m(3, { atk: 2, glory: 1 })]], sac: [m(1, { atk: 1, glory: 1 })] },
     quickening:  { name: 'Quickening', suit: 'march', rank: 2, price: 5, tiers: [[m(1), draw(1)], [m(1), surge(1)], [m(2), surge(1), draw(1)]], sac: [m(1), draw(1)] },
     herocall:    { name: 'Hero\u2019s Call', suit: 'recruit', rank: 2, price: 4, tiers: [[r(2, { at: 'hero' })], [free(2, 'hero'), surge(1)], [free(4, 'hero'), surge(1)]], sac: [free(3, 'hero')] },
@@ -148,7 +148,7 @@
     // --- Conclave, Relics: one of each, paid for with Sigils as well
     thronebreaker: { name: 'Thronebreaker', suit: 'march', rank: 3, price: 3, sigils: 1, tiers: [[m(2, { atk: 1 })], [m(3, { atk: 3 })], [m(4, { atk: 5 })]], sac: [m(3, { atk: 3 })] },
     eternalwar:    { name: 'Eternal War', suit: 'march', rank: 3, price: 3, sigils: 2, tiers: [[m(2), surge(1)], [m(2, { atk: 1 }), m(2, { atk: 1 })], [m(3, { atk: 2 }), m(3, { atk: 2 }), surge(1)]], sac: [m(2), m(2)] },
-    legioncrown:   { name: 'Crown of Legions', suit: 'recruit', rank: 3, price: 3, sigils: 1, tiers: [[free(3)], [free(4, 'nexus'), draw(1)], [free(5, 'nexus'), surge(1)]], sac: [free(5, 'nexus')] },
+    legioncrown:   { name: 'Crown of Legions', suit: 'recruit', rank: 3, price: 3, sigils: 1, tiers: [[free(3)], [free(4, 'field'), draw(1)], [free(5, 'field'), surge(1)]], sac: [free(5, 'field')] },
     nexusheart:    { name: 'Heart of the Nexus', suit: 'gather', rank: 3, price: 2, sigils: 1, tiers: [[g(2)], [g(1, { mul: 2 }), draw(1)], [g(2, { mul: 3 }), surge(1)]], sac: [ae(8)] },
     primalgate:    { name: 'The Primal Gate', suit: 'gather', rank: 3, price: 2, sigils: 1, tiers: [[pact(2), draw(1)], [pact(4, { any: 1 }), surge(1)], [pact(9, { any: 1 }), ae(3), surge(1)]], sac: [ae(6)] },
     shadowregent:  { name: 'Shadow Regent', suit: 'spy', rank: 3, price: 3, sigils: 1, tiers: [[sp(0), draw(1)], [sp(0), kill(0), draw(1)], [kill(0), kill(0), steal(4), surge(1)]], sac: [kill(0), kill(0)] },
@@ -186,14 +186,14 @@
       switch (e.k) {
         case 'march': out.push('March ' + plural(e.n, 'hex') + (e.atk ? ', +' + e.atk + ' Strength' : '') + (e.glory ? ', +1 Sigil if you win' : '') + tw); break;
         case 'recruit': out.push((e.cost ? 'Recruit up to ' + e.n + ' (1 \u00c6 each)' : 'Recruit ' + e.n + ' free')
-          + (e.at === 'nexus' ? ' at home or your Nexuses' : e.at === 'hero' ? ' at home or your Hero' : '') + tw); break;
+          + (e.at === 'field' ? ' at any hex you hold' : e.at === 'hero' ? ' at a castle or your Hero' : ' at your castles') + tw); break;
         case 'gather': out.push('Gain ' + (e.mul ? e.mul + ' \u00c6' : '1 \u00c6') + ' per Nexus' + (e.x ? ', +' + e.x : '')); break;
         case 'aether': out.push('Gain ' + e.n + ' \u00c6'); break;
         case 'spy': out.push((e.cost ? 'Spy action (' + e.cost + ' \u00c6)' : 'Free Spy action') + tw); break;
         case 'kill': out.push('Poison 1 army' + (e.cost ? ' (' + e.cost + ' \u00c6)' : '') + tw); break;
         case 'deal': out.push('Your next Conclave tile costs ' + e.n + ' \u00c6 less'); break;
         case 'steal': out.push('Steal ' + e.n + ' \u00c6 from the richest rival'); break;
-        case 'muster': out.push('Gain ' + e.n + ' free ' + (e.n === 1 ? 'army' : 'armies') + ' at home'); break;
+        case 'muster': out.push('Gain ' + e.n + ' free ' + (e.n === 1 ? 'army' : 'armies') + ' at one of your castles'); break;
         case 'draw': out.push('+' + e.n + ' Draw'); break;
         case 'sigil': out.push('Gain ' + plural(e.n, 'Sigil') + (e.spies ? ' if ' + e.spies + ' Spies are placed' : '')); break;
         case 'ward': out.push('+' + e.n + ' Strength defending until your next turn'); break;
@@ -210,7 +210,7 @@
     for (let i = 0; i < steps.length; i++) {
       const e = steps[i]; let n = 1;
       while (i + 1 < steps.length && JSON.stringify(steps[i + 1]) === JSON.stringify(e)) { n++; i++; }
-      const x = n > 1 ? ' \u00d7' + n : '', at = e.at === 'nexus' ? ', any Nexus' : e.at === 'hero' ? ', at Hero' : '';
+      const x = n > 1 ? ' \u00d7' + n : '', at = e.at === 'field' ? ', any hex' : e.at === 'hero' ? ', at Hero' : '';
       out.push({
         march: () => 'March ' + e.n + (e.atk ? ', +' + e.atk + ' Strength' : '') + (e.glory ? ', Sigil if won' : ''),
         recruit: () => 'Recruit ' + e.n + (e.cost ? '' : ' free') + at,

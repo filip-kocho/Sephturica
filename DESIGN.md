@@ -4,6 +4,16 @@ Your rulebook (`SEPHTURICA.docx`) is the source. This file lists every rule I ch
 
 **To play:** open `index.html` in a browser. No installation or internet is needed.
 
+## Version 15: castles on every Nexus you take, music and sounds
+- **Taking a Nexus builds a castle ring on it,** the same as in your Homeland and in your colour.
+- **Recruits arrive at any of your castles.** The player chooses where each time and may split the armies. This works in the same turn the castle is built. The free army from a Recruit link is also placed by choice.
+
+Choices I made to complete the rule:
+- A castle stands while its Nexus is held. A rival who takes the Nexus takes the castle. If the Nexus is left empty, the castle falls.
+- Only the Homeland is closed to rivals. A small house marks it, because all castles now look alike.
+- Tiles that recruited "at home or your Nexuses" would have lost their advantage. They now recruit **at any hex you hold**: Recruit L3, Levy of the Faithful, Crown of Legions L2 and L3, Shieldwall L3, Aegis Rune L3, and the sacrifices of Levy, Crown and Twin Columns.
+- Music and sounds are public domain (CC0). Sources are in audio/CREDITS.md. They start after the first click, because browsers allow no sound before it.
+
 ## Version 14: every Rite demands a sacrifice
 - **You must sacrifice at least 1 tile in every Ascension Rite.** You may still sacrifice more. Since a sacrifice opens the Conclave, every Rite now opens it.
 - **Renewal (my addition):** if you own fewer than 6 tiles at the end of a turn with a Rite, you gain up to 2 basic tiles, never going past 6. They have the colours you own fewest of. Without this rule, 17–47% of players ended test games with fewer than 6 tiles, some with 1, and could never fill a Tower again. With it, 0–9% did, and the smallest bag was 3 tiles.
@@ -266,46 +276,47 @@ What I decided to make that work:
 - **24 Conclave designs** on top of the four basic actions: 18 with two copies each, and six Relics with one. Fourteen signature hexes, two per Hero, never appear in the Conclave.
 
 ## Balance
-Measured for Version 14 with the computer playing itself on Standard length, 210 fresh games per player count. These are computer results, not proof of how people will play.
+Measured for Version 15 with the computer playing itself on Standard length, 210 fresh games per player count. These are computer results, not proof of how people will play.
 
 | Win rate | 2 players | 3 players | 4 players |
 |---|---|---|---|
 | Even | 50% | 33% | 25% |
-| Nyxara | 55% | 27% | 14% |
-| Thorne | 53% | 31% | 25% |
-| Kael Vorn | 43% | 38% | 26% |
-| Sera Ashwind | 59% | 35% | 28% |
-| Ishara | 56% | 36% | 30% |
-| Morgha | 46% | 41% | 28% |
-| Brannoc | 40% | 26% | 24% |
-| Median rounds | 19 | 17 | 16 |
-| Won by holding Nexuses | 3% | 1% | 5% |
+| Nyxara | 42% | 34% | 16% |
+| Thorne | 47% | 28% | 26% |
+| Kael Vorn | 49% | 29% | 27% |
+| Sera Ashwind | 54% | 46% | 23% |
+| Ishara | 65% | 39% | 29% |
+| Morgha | 39% | 35% | 29% |
+| Brannoc | 54% | 22% | 25% |
+| Median rounds | 18 | 17 | 16 |
+| Won by holding Nexuses | 6% | 2% | 6% |
 
 Patterns completed per game, all players together (16 more games per player count):
 
 | Pattern | 2 players | 3 players | 4 players |
 |---|---|---|---|
-| Council | 3.8 | 7.0 | 7.4 |
-| Three Pairs | 1.9 | 1.8 | 2.9 |
-| Mirror | 0.4 | 1.1 | 1.3 |
-| Crown | 1.2 | 1.8 | 2.0 |
-| Dominion | 0.1 | 0.6 | 0.6 |
+| Council | 5.0 | 7.3 | 6.4 |
+| Three Pairs | 1.9 | 2.4 | 2.6 |
+| Mirror | 0.9 | 1.1 | 1.5 |
+| Crown | 1.0 | 1.5 | 1.9 |
+| Dominion | 0.3 | 0.2 | 0.5 |
 
 Things to watch with real players:
 - Each Hero played only part of these games, so a gap of about 8 to 13 points can still be chance.
-- With 4 players, every Hero except Nyxara is now between 24% and 30%.
-- Nyxara is still weak with 4 players (14%). The 2 extra Æ did not fix it. With 2 players she is fine (55%), so she needs something that grows with the number of rivals.
-- Morgha rose from 18% to 28% with 4 players, and from 29% to 41% with 3.
+- Castles on every held Nexus did not change game length or the share of battles attackers win.
+- With 4 players, every Hero except Nyxara is between 23% and 29%. Nyxara is still weak there (16%).
+- Ishara won 65% of 2-player games, after 46% to 56% in the three tests before. Test again before changing her.
+- Brannoc has stayed low with 3 players in the last four tests (22–27%).
 - Council still makes up about half of all patterns.
-- The attacker wins 80–82% of battles, up from 75–77% in Version 10.
+- The attacker wins 80–81% of battles, up from 75–77% in Version 10.
 - Almost every win comes from Sigils, not Nexuses.
 - In an earlier test, 1 of 630 games had no winner after 60 rounds. A rare stalemate is possible.
-- Win rate by seat: 50/50 with 2 players, 40/28/33 with 3, 29/23/24/23 with 4. The first seat has been above even with 3 players in the last four tests (36–47%), so it probably has a small edge.
+- Win rate by seat: 46/54 with 2 players, 30/38/33 with 3, 30/24/23/22 with 4. The first seat no longer stands out with 3 players.
 
 ## Files
 - Before publishing an update, raise every `v=` number in `index.html` by one. Otherwise returning visitors can get a mix of old and new files for 10 minutes
 - `js/data.js` content and numbers · `js/engine.js` rules · `js/ai.js` computer players · `js/art.js` drawings · `js/ui.js` interface
-- `js/board3d.js` 3D renderer · `js/dice3d.js` 3D dice · `js/models/` finished models (generated, do not edit) · `js/unpack.js` model format · `js/boot.js` loading screen
+- `js/board3d.js` 3D renderer · `js/dice3d.js` 3D dice · `js/models/` finished models (generated, do not edit) · `js/unpack.js` model format · `js/boot.js` loading screen · `js/sound.js` music and sounds (files and credits in `audio/`)
 - `tools/figures.js` describes every figure in code. After a change run `node tools/sculpt.js` to rebuild the models
 - `tests/sim.js` self-play and rule checks: `node tests/sim.js 100 0 2` (games, Sigil target, players)
 - `tests/balance.js` pools games over several processes and compares settings: `node tests/balance.js 200 '{"nexusDefense":1}'`

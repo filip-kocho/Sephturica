@@ -1,0 +1,45 @@
+/* Music and sound effects. Starts after the first click, because browsers allow no sound before that.
+   Online it uses Web Audio, so volume also works on iPhones. From a local file, where that is blocked, it uses plain audio elements. */
+(function () {
+  'use strict';
+  const V = (document.currentScript.src.match(/\?.*$/) || [''])[0], url = n => `audio/${n}.ogg${V}`, web = location.protocol !== 'file:';
+  const KEY = 'sephturica.audio', vol = Object.assign({ music: 50, fx: 70 }, (() => { try { return JSON.parse(localStorage.getItem(KEY)) || {}; } catch (e) { return {}; } })());
+  // each effect: its recordings (one is picked at random) and its loudness
+  const FX = {
+    march: [['march1', 'march2'], .45], clash: [['clash1', 'clash2', 'clash3'], .8], recruit: [['recruit1', 'recruit2'], .6], roar: [['roar1', 'roar2', 'roar3'], .45], hurt: [['hurt'], .5],
+    spy: [['spy'], .6], coins: [['coins'], .7], aether: [['aether'], .35], sigil: [['sigil'], .9], fire: [['fire'], 2.2], spell: [['spell'], .5], renew: [['spell2'], .4], castle: [['castle'], .8],
+    settle: [['settle'], .7], turn: [['turn'], .6], tile: [['tile1', 'tile2', 'tile3'], .7], draw: [['draw'], .4], shake: [['shake'], .7], roll: [['roll1', 'roll2'], 1],
+  };
+  const TRACKS = ['music-forest', 'music-temple', 'music-temple'];
+  const files = {}; let cx = null, musicGain = null, music = null, track = 0, on = false, last = 0;
+  const level = () => (vol.music / 100) ** 2 * .7;
+  function setMusic() {
+    if (!music) return; if (musicGain) musicGain.gain.value = level(); else music.volume = level();
+    if (!vol.music || document.hidden) music.pause(); else if (music.paused) music.play().catch(() => {});
+  }
+  function start() {
+    if (on) { if (cx && cx.state !== 'running' && !document.hidden) cx.resume(); if (music && music.paused) setMusic(); return; }      // a refused first try is repeated at the next click
+    on = true;
+    try {
+      music = new Audio(url(TRACKS[0])); music.onended = () => { track = (track + 1) % TRACKS.length; music.src = url(TRACKS[track]); setMusic(); };
+      const AC = window.AudioContext || window.webkitAudioContext;
+      if (web && AC) { cx = new AC(); musicGain = cx.createGain(); cx.createMediaElementSource(music).connect(musicGain).connect(cx.destination); cx.resume(); }
+      for (const k in FX) for (const n of FX[k][0]) {
+        if (cx) fetch(url(n)).then(r => r.arrayBuffer()).then(b => cx.decodeAudioData(b, d => { files[n] = d; }, () => {})).catch(() => {});
+        else { files[n] = new Audio(url(n)); files[n].preload = 'auto'; }
+      }
+      setMusic();
+    } catch (e) { music = null; }      // the game also works without sound
+  }
+  function play(k) {
+    const X = FX[k]; if (!on || !X || !vol.fx || document.hidden) return;
+    const now = performance.now(), wait = Math.max(0, last + 110 - now); if (wait > 900) return; last = now + wait;      // several at once follow each other
+    const f = files[X[0][Math.floor(Math.random() * X[0].length)]], v = X[1] * (vol.fx / 100) ** 1.5; if (!f) return;
+    if (cx) { const s = cx.createBufferSource(), g = cx.createGain(); s.buffer = f; g.gain.value = v; s.connect(g).connect(cx.destination); s.start(cx.currentTime + wait / 1000); }
+    else setTimeout(() => { const a = f.cloneNode(); a.volume = Math.min(1, v); a.play().catch(() => {}); }, wait);
+  }
+  function set(k, n) { vol[k] = n; try { localStorage.setItem(KEY, JSON.stringify(vol)); } catch (e) { /* private mode */ } setMusic(); }
+  document.addEventListener('pointerdown', start); document.addEventListener('keydown', start); document.addEventListener('click', start);
+  document.addEventListener('visibilitychange', setMusic);
+  window.SEPH.sound = { play, set, vol, state: () => ({ on, loaded: Object.keys(files).length, playing: !!music && !music.paused, at: music ? music.currentTime : 0, ctx: cx && cx.state }) };
+})();

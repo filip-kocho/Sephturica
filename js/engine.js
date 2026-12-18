@@ -158,9 +158,11 @@
     const leftBodies = (h.a - f.a) + (h.h && !f.h ? 1 : 0);
     return !(leftBodies === 0 && f.m.length < h.m.length);   // a Monster is never left alone
   }
+  // whoever holds a Nexus has a castle on it: the Homeland always, any other only while it is held
+  const castleOf = (s, i) => (!HEX[i].nexus ? -1 : homeOwner(s, i) >= 0 ? homeOwner(s, i) : s.hex[i].o);
   function recruitSpots(s, p, step) {
-    const P = s.P[p], set = new Set([P.home]);
-    if (step.at === 'nexus') NEXUS.forEach(i => s.hex[i].o === p && set.add(i));
+    const P = s.P[p], set = new Set(NEXUS.filter(i => castleOf(s, i) === p));      // armies arrive at any of your castles
+    if (step.at === 'field') s.hex.forEach((h, i) => h.o === p && set.add(i));
     if (step.at === 'hero' || P.faction === 'pact') set.add(heroHex(s, p));
     return [...set].filter(i => i >= 0 && s.hex[i].a < C.maxArmies && (s.hex[i].o === p || s.hex[i].o < 0));
   }
@@ -287,8 +289,9 @@
   }
   function tidy(h) { if (!h.a && !h.h) { h.o = -1; } }
   function placeForce(s, p, i, f) {
-    const h = s.hex[i]; if (h.s.includes(p)) { h.s = h.s.filter(x => x !== p); s.P[p].spies++; }   // your Spy reports back when you take its hex
+    const h = s.hex[i], had = castleOf(s, i); if (h.s.includes(p)) { h.s = h.s.filter(x => x !== p); s.P[p].spies++; }   // your Spy reports back when you take its hex
     h.o = p; h.a = Math.min(C.maxArmies, h.a + f.a); if (f.h) h.h = 1; h.m = h.m.concat(f.m);
+    if (HEX[i].nexus && had !== p && s.P[p].home !== i) { log(s, p, (had >= 0 ? 'takes the castle in ' : 'builds a castle in ') + terrain(s, i).name); s.ev.push({ k: 'castle', p, hex: i, taken: had >= 0 ? 1 : 0 }); }
   }
   // hexes next to the battle where a beaten Group fits: free ones and its own
   const retreatSpots = (s, p, i, f) => NB[i].filter(j => {
@@ -395,9 +398,10 @@
         const t = Math.min(e.n, s.P[foe].ae); s.P[foe].ae -= t; P.ae += t;
         log(s, p, 'steals ' + t + ' \u00c6 from ' + s.P[foe].name);
       } else if (e.k === 'muster') {
-        const n = Math.min(e.n, C.maxArmies - s.hex[P.home].a);
-        if (n > 0) { placeForce(s, p, P.home, { a: n, h: 0, m: [] }); s.ev.push({ k: 'recruit', p, hex: P.home, n }); }
-        log(s, p, n > 0 ? 'gains ' + n + (n > 1 ? ' armies' : ' army') + ' at home' : 'has no room at home for more armies', n > 0 ? '' : 'dim');
+        const step = { k: 'recruit', n: e.n, cost: 0, at: 'home' }, to = recruitSpots(s, p, step), n = to.length ? Math.min(e.n, C.maxArmies - s.hex[to[0]].a) : 0;
+        if (to.length > 1) { s.pending.unshift(step); continue; }      // several castles: the player chooses
+        if (n > 0) { placeForce(s, p, to[0], { a: n, h: 0, m: [] }); s.ev.push({ k: 'recruit', p, hex: to[0], n }); }
+        log(s, p, n > 0 ? 'gains ' + n + (n > 1 ? ' armies' : ' army') : 'has no room for more armies', n > 0 ? '' : 'dim');
       } else if (e.k === 'draw') { drawCards(s, p, e.n); s.ev.push({ k: 'draw', p }); }
       else if (e.k === 'sigil') { gainSigils(s, p, e.n, 'tile'); }
       else if (e.k === 'deal') P.deal = (P.deal || 0) + e.n;      // kept until the next purchase
@@ -567,7 +571,7 @@
   }
 
   const actor = s => (s.retreat ? s.retreat.p : s.turn);      // whose decision it is now
-  const E = { patterns, colours, pool, fills, reachable, suitOf, ruler, realmsOf, throneFor, actor, buys, signature, settleSpots, price, canBuy, rankOf, HEX, NB, NEXUS, DIST, SLOT_TIER, SUPPORT, newGame, clone, act, rnd, terrain, nexuses, heroHex, spiesOut, homeOwner, deckSize, slotOpen, openSlots, links, TOUCH, stretch, renter,
+  const E = { castleOf, patterns, colours, pool, fills, reachable, suitOf, ruler, realmsOf, throneFor, actor, buys, signature, settleSpots, price, canBuy, rankOf, HEX, NB, NEXUS, DIST, SLOT_TIER, SUPPORT, newGame, clone, act, rnd, terrain, nexuses, heroHex, spiesOut, homeOwner, deckSize, slotOpen, openSlots, links, TOUCH, stretch, renter,
     monsterFree, hops, reach, validForce, recruitSpots, spyCost, spyOptions, killTargets, summonCost, summonSpots, canSummon, battleSetup, odds };
   root.SEPH.engine = E;
   if (typeof module !== 'undefined') module.exports = E;
