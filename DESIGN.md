@@ -238,6 +238,7 @@ Things to watch with real players:
 - Win rate by seat: 48/52 with 2 players, 33/36/32 with 3, 28/21/23/28 with 4.
 
 ## Files
+- Before publishing an update, raise every `v=` number in `index.html` by one. Otherwise returning visitors can get a mix of old and new files for 10 minutes
 - `js/data.js` content and numbers · `js/engine.js` rules · `js/ai.js` computer players · `js/art.js` drawings · `js/ui.js` interface
 - `js/board3d.js` 3D renderer · `js/dice3d.js` 3D dice · `js/models/` finished models (generated, do not edit) · `js/unpack.js` model format · `js/boot.js` loading screen
 - `tools/figures.js` describes every figure in code. After a change run `node tools/sculpt.js` to rebuild the models
