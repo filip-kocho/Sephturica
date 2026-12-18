@@ -5,7 +5,9 @@
 Browser version of the board game Sephturica, for 2 to 4 players. Each seat can be a person at the same screen or the computer.
 
 ## Play
-Download the repository and open `index.html` in a browser. No installation or internet connection is needed.
+**[Play in your browser](https://filip-kocho.github.io/Sephturica/)**
+
+To play offline, download the repository and open `index.html` in a browser. No installation or internet connection is needed.
 
 ## The game
 - Choose one of seven Heroes, each with its own die, ability and two signature hexes.
