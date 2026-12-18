@@ -1,0 +1,246 @@
+# Sephturica: digital edition design notes
+
+Your rulebook (`SEPHTURICA.docx`) is the source. This file lists every rule I changed or invented, so you can overrule any of it. Almost all numbers live in `js/data.js`; tile text is generated from those numbers.
+
+**To play:** open `index.html` in a browser. No installation or internet is needed.
+
+## Version 10: your battle rules, seven Heroes and mixed terrain
+
+**Battle, as you described it**
+1. **Strength** = Hero + terrain + abilities of the Hero, Monsters and tiles, and +2 for defending a Nexus. Armies add nothing.
+2. **Dice:** one common die per army (Miss, Miss, +1, +1, +2, Kill 1), the Hero's own die, and one die per Monster.
+3. **Swords** add to Strength. **Skulls** only kill enemy armies, 1 each, whoever wins. The difference between the totals no longer kills anybody.
+4. The higher total wins 1 Sigil. On a draw the defender holds and nobody gains a Sigil.
+5. **The loser chooses:** the whole Group (armies, Hero, Monsters) retreats one hex, to a free hex or one of its own, or goes home.
+
+What I added to make it work:
+- A Group with no armies left and no Hero loses, whatever the totals. Its Monsters return to The Primal.
+- After a draw, the attacker retreats by the same choice.
+- A hex still holds 5 armies and 2 Monsters. Armies that do not fit at home are lost, and Monsters that do not fit return to The Primal.
+- Defeating a Hero no longer gives a second Sigil (`heroSigils`).
+- "One fewer Battle Die" (Frostmarch, Spies, Mammoth, Kraken) now removes one army die.
+
+**Monster dice** are larger, have the Monster's colour, and come in six shapes:
+
+| Monster | Tier | Die | Faces |
+|---|---|---|---|
+| Cinderhound | 1 | D6 | Miss, 2 × +1, +2, +1 and Kill 1, Kill 1 |
+| Gale Strix | 1 | D4 | Miss, 2 × +1, +2 |
+| Stoneback Boar | 1 | D6 | Miss, 3 × +1, 2 × +2 |
+| Mirefang Toad | 1 | D4 | Miss, +1, 2 × Kill 1 |
+| Veil Fox | 1 | D8 | 2 × Miss, 3 × +1, 2 × +2, Kill 1 |
+| Frostmane Mammoth | 2 | D8 | Miss, 2 × +1, 3 × +2, +3, Kill 1 |
+| Thornwood Stag | 2 | D8 | Miss, 3 × +1, 2 × +2, 2 × +1 and Kill 1 |
+| Dune Leviathan | 2 | D10 | Miss, 2 × +1, 2 × +2, 2 × +3, +1 and Kill 1, Kill 1, Kill 2 |
+| Dawn Gryphon | 2 | D10 | Miss, 4 × +1, 3 × +2, +3, +1 and Kill 1 |
+| Bog Hydra | 2 | D12 | Miss, 2 × +1, +2, 3 × +1 and Kill 1, 3 × Kill 1, 2 × Kill 2 |
+| Voidmaw Wyrm | 3 | D20 | 3 × +1, 4 × +2, 4 × +3, 3 × +1 and Kill 1, 2 × Kill 1, 4 × Kill 2 |
+| Cradle Titan | 3 | D12 | 2 × +1, 5 × +2, 4 × +3, Kill 2 |
+| Ember Phoenix | 3 | D12 | 3 × +1, 3 × +2, 2 × +3, 3 × +1 and Kill 1, Kill 2 |
+| Sunspire Sphinx | 3 | D20 | 4 × +1, 6 × +2, 5 × +3, 4 × +1 and Kill 1, Kill 2 |
+| Pale Kraken | 3 | D20 | 3 × +1, 6 × +2, 3 × +3, 3 × +1 and Kill 1, 2 × Kill 1, 3 × Kill 2 |
+
+**Seven Heroes,** chosen at the start. Each has two signature hexes in the starting bag, next to 3 March, 3 Gather, 2 Recruit and 2 Espionage:
+
+| Hero | Strength | Die | Ability | Signature hexes |
+|---|---|---|---|---|
+| Nyxara, Umbral Covenant | 2 | Miss, +1, +2, 2 × +1 and Kill 1, Kill 1 | Espionage costs you 1 Æ less, and each Spy action gains you 1 Æ. Your Spies steal Æ from any rival hex, not only Nexuses. You gain +2 Strength against a Group you spy on. | Veilwalk, Night Tithe |
+| Thorne, Verdant Pact | 2 | 2 × Miss, 2 × +1, 2 × +2 | Whenever you recruit, you may also place armies on your Hero’s hex. | Rootpath, Grove Call |
+| Kael Vorn, Frostborn Legion | 3 | 4 × +1, +2, Kill 1 | Your Hero has Strength 3 instead of 2. | Iron Vanguard, Winter Levy |
+| Sera Ashwind, Emberborn | 2 | 2 × Miss, +1, +2, +1 and Kill 1, Kill 2 | A Group that includes your Hero marches 1 extra hex. If that extra hex starts a battle, the Group has −1 Strength. | Wildfire Charge, Stoke the Flames |
+| Ishara, Sunspire Court | 2 | 2 × +1, 3 × +2, +1 and Kill 1 | Conclave tiles cost you 1 Æ less, and you may buy 2 tiles per turn. | Sun Caravan, Mirage Step |
+| Morgha, Mirekin | 2 | Miss, 2 × +1, +2, Kill 1, Kill 2 | Monsters cost you 1 Æ less. Each Monster that fights beside your Hero gives +1 Strength. | Beast Rite, Poison Fen |
+| Brannoc, Cradle Guard | 2 | Miss, +1, 3 × +2, Kill 1 | Your Groups have +1 Strength while defending, and lose 1 fewer army there. | Shieldwall, Deep Forges |
+
+**Map:** each region has one dominant terrain on 4 of its 7 hexes, the Nexus included, and three other terrains. Every terrain appears exactly 7 times.
+
+**Marching:** you click the figures that go. The rest stay and keep the hex.
+
+**Homelands** are marked by a castle ring around the whole Nexus hex.
+
+Where older sections below disagree, this one counts.
+
+## Version 9: Heroes, Spies and the Conclave
+
+**Rules you asked for**
+- **The game starts with one Hero per player and no armies.** Each player chooses a free Nexus, the last player first. Nobody may choose the central Nexus: it touches every region, and whoever chose first won too often (`neutralCentre`). That Nexus becomes the Homeland: recruits arrive there, a defeated Hero returns there, and rival Groups cannot enter it.
+- **Every Hero has Strength, an ability and a die of its own,** all shown on the player board. The die is rolled whenever the Hero fights.
+
+| Hero | Strength | Die |
+|---|---|---|
+| Nyxara | 2 | Miss, +1, +1, +1, Deadly, Deadly |
+| Thorne | 2 | Miss, +1, +1, +1, +2, +2 |
+| Kael Vorn | 3 | Miss, +1, +1, +1, +2, Deadly |
+| Sera Ashwind | 2 | Miss, Miss, +1, +2, Deadly, Double Deadly |
+
+- **Dice colours:** Battle Dice are white, Hero dice have the player's colour, Monster dice are gray.
+- **Espionage has three uses:** place a Spy on a rival hex, move one of your Spies to another rival hex, or remove an enemy Spy from your own hex.
+- **What Spies do:** on a rival Nexus, a Spy steals 1 Æ from its holder at the start of each of your turns. On a rival Group, that Group rolls 1 Battle Die fewer against you, both when you attack it and when it attacks you from that hex. Only Spies can enter a Homeland. A Spy returns to you when you take its hex.
+- **The Conclave sells tiles,** one per turn, without using an action. It is shaped like a Tower: 3 Acolyte tiles (2–3 Æ), 2 Master tiles (4–5 Æ) and 1 Relic (2–3 Æ and 1–2 Sigils). Sigils you spend no longer count towards victory.
+- **Sacrificing makes buying cheaper:** each tile sacrificed in a Rite takes 1 Æ off your next tile that turn, and a Rite allows one more purchase. This replaces the free claim.
+- **Sigils come only from battles:** 1 for winning, 1 more for defeating a Hero. Tiles no longer give Sigils directly. Blood Banner and the Sunspire Sphinx add 1 to a won battle.
+
+**Balance change:** the Emberborn now lose 1 Attack, not 2, when their extra hex starts a battle.
+
+**New tiles:** six Relics, one of each: Thronebreaker, Eternal War, Crown of Legions, Heart of the Nexus, The Primal Gate and Shadow Regent. Tiles that used to give Sigils have new effects, and Sigil Forgery now makes your next tile cheaper. The starting bag has 3 Gather and 3 Recruit instead of 4 and 2, because players start without armies.
+
+Prices, dice, Spy strength and Sigil rewards are all in `js/data.js`. Where older sections below disagree, this one counts.
+
+## Version 8: dice, mystical Monsters and your new rules
+
+**Rules you asked for**
+- **Hand limit 4, two actions per turn.** Tiles with +1 Draw, and tiles claimed in a Rite, can take you past 4.
+- **+1 Action and +1 Draw** now appear on Espionage, Quickening, Hearthfire Muster, Hero's Call, Aether Well, Nexus Hymn, Veil of Whispers and Thief's Ledger. Tithe of Stars already drew a tile.
+- **The attacker decides when to roll.** The battle waits until the attacker clicks single dice or Roll the dice. The defender's dice answer. Computer attackers roll by themselves.
+- **Each Monster has its own entry period and pace**, and several Monsters may share a period:
+
+| Monster | Tier | Cost (Æ) | Enters at period | Pace |
+|---|---|---|---|---|
+| Cinderhound | 1 | 2 | 2 | Frenzied |
+| Gale Strix | 1 | 2 | 1 | |
+| Stoneback Boar | 1 | 2 | 1 | Steadfast |
+| Mirefang Toad | 1 | 3 | 2 | |
+| Veil Fox | 1 | 2 | 1 | Feeding |
+| Frostmane Mammoth | 2 | 4 | 2 | Steadfast |
+| Thornwood Stag | 2 | 3 | 2 | |
+| Dune Leviathan | 2 | 4 | 3 | |
+| Dawn Gryphon | 2 | 3 | 2 | Frenzied |
+| Bog Hydra | 2 | 4 | 3 | Feeding |
+| Voidmaw Wyrm | 3 | 3 | 4 | Frenzied |
+| Cradle Titan | 3 | 4 | 3 | Steadfast |
+| Ember Phoenix | 3 | 4 | 3 | Feeding |
+| Sunspire Sphinx | 3 | 3 | 4 | |
+| Pale Kraken | 3 | 3 | 4 | |
+
+Frenzied: moves 1 extra period when it attacks. Feeding: moves back 1 when it wins a battle. Steadfast: loses no period when defeated. Every other Monster moves 1 extra period when its Group is defeated. All Monsters move 1 period at the end of your turn and leave after Period 5.
+
+**Look**
+- 3D dice: sword = +1 Attack, crossed swords = +2, skull = +1 and kills 1 army, faint cross = Miss. Monster dice are coloured stone.
+- All 15 Monsters resculpted, each with glowing veins, a rune circle and sparks in its own colour.
+- Every hex tile has its own sculpted object. Player panels and the hand take less space, so the board is larger.
+
+## Version 7: 3D board and figurines
+No rules changed in this version.
+- 23 sculpted figures: 4 army types, 4 Heroes, 15 Monsters, each on a stand in its owner's colour. One soldier stands on the board for every army, and a number shows the count.
+- A 3D board with shadows and seven terrains. Nexuses are crystals whose light takes the holder's colour. Homelands are castles.
+- Groups walk along their path. Battles show both groups on the terrain they fight for, and lost armies fall.
+- Controls: drag turns the board, right-drag slides it, the wheel or the + and - buttons zoom, Reset shows everything. Menu > Switch to the flat map brings back the 2D map, which is also used when a browser cannot draw 3D.
+- Turning the board runs at about 30 frames a second on an Intel UHD graphics chip.
+
+## Version 6: balance pass
+
+| Change | Why |
+|---|---|
+| Whoever defends a Nexus gets +2 Attack | Attackers won about 82% of battles; now 75–78% |
+| Sera Ashwind (Emberborn): if the extra hex starts a battle, –2 Attack | Won 48% of three-player games; now 34% |
+| Nyxara (Umbral Covenant): each Spy action gains 1 Æ | Won 16–20% with 3 and 4 players; now 23–34% |
+| With 4 players, the third and fourth seats start with 3 extra Æ | The last two seats trailed |
+
+All of these are single numbers in `js/data.js`.
+
+## Version 5: Tower links
+When you place a hex, each hex of the same colour it touches in the Tower is a **link**. Each link gives the placed hex a bonus:
+
+| Colour | Bonus per link |
+|---|---|
+| March (red) | +1 Attack on its first March |
+| Recruit (blue) | 1 free army at your Homeland, if there is room |
+| Gather (violet) | +1 Æ |
+| Espionage (green) | Steal 1 Æ from the richest rival |
+
+- Only the hex being placed gets the bonus. Channelled hexes make no links.
+- The middle L1 slot and both L2 slots touch four others, so they are the best places to build around. The outer L1 slots and the Apex touch two.
+- One placement can make up to 3 links. A Tower of one colour makes 9 in total.
+- Computer players make about one link for every two hexes placed. Games became about a round shorter, and attackers win about 82% of battles instead of 78%.
+
+## Version 4: every hex has three levels
+- **Every hex carries an L1, L2 and L3 effect and fits any open slot.** The slot decides which effect you get.
+- **Hexes no longer have a level of their own,** so the 6-4-2 split is gone. The starting bag is still 12 hexes, with the same actions: 4 March, 4 Gather, 2 Recruit, 2 Espionage.
+- **The Conclave holds 36 hexes:** 18 designs, two of each.
+- **Channelling** is still allowed but is now only a choice, never forced by a bad draw.
+- **The Emberborn's extra hex may start a battle again.** Version 6 adds a cost to this.
+
+Versions tried before: fixed levels (a level 2 hex fit only L2) wasted 16–22% of plays. Levels as a maximum reach (a level 3 hex fit anywhere, a level 1 hex only L1) wasted 2–4%.
+
+## Version 2: your hex-tile changes
+- **Cards are hex tiles,** drawn at random from each player's own bag. This replaces the never-shuffled deck in §10.
+- **Starting bag of 12 hexes.** That is exactly two full Towers.
+- **The Nexus Tower is 3-2-1 hexes.**
+- **Each player has their own Primal Time Track** of five periods. The 15 Monsters are still shared, so a rented one is unavailable to others.
+- **All seven regions are placed at random,** including the Voidlands and the land under each Homeland.
+
+What I decided to make that work:
+- **Hand of 5** (now 4, see Version 8). Chosen in version 2, when a hand of 4 left about 30% of plays to channelling.
+- **Channelling spends a tile for 1 Æ without using a slot.**
+- **The Rite also starts when every tile you own is in the Tower,** so a very small bag never locks the game. If you own no tiles at all after a Rite, you receive a basic March.
+- **You can look in your bag** to see what is left, but not the order.
+
+## Changes to written rules
+
+| Rulebook | Digital edition | Why |
+|---|---|---|
+| §7.1 March moves to an adjacent hex | 1, 2 or 3 hexes at L1, L2, L3 | Gives the Desert rule a purpose and the tiers a meaning |
+| §7.2 Pay 1 Æ for 1 army | Same price, but one tile recruits up to 2, 3 or 5 | One army per tile was too slow |
+| §7.3 Gather 1 Æ per Nexus | Minimum 1 Æ | Keeps the "never eliminated" promise in §17 |
+| §7.4 Espionage costs 2 Æ | 2 Æ at L1, 1 Æ at L2, two free actions at L3 | Tier scaling |
+| §5 Frostmarch, both sides –1 Attack | Both sides roll one fewer army die | The two penalties cancelled out |
+| §12 Monsters advance each turn | They advance at the end of their renter's turn | A rental lasts the same with 2 or 4 players |
+| §18 Majority of Nexuses wins at once | Hold them until your next turn starts: **5** with 2 players, **4** with 3 or 4 | Rivals get a reply. With 4, two-player games became a race that favoured the fast faction |
+
+## Gaps I filled
+
+**Turn:** hand limit 4, two actions, one summon.
+
+**Nexus Tower:** a slot opens when the two below it are filled.
+
+**Ascension Rite:** after sacrificing, you may buy from the Conclave at a discount (Version 9). Kept tiles are spent, and return to the bag when it is empty.
+
+**Setup:** see Version 9. Players start with 3 Æ, and some seats get a little more (`seatAether`).
+
+**Homelands are sanctuaries:** rivals cannot enter them.
+
+**Battle:** see Version 10. In the Voidlands, one Miss on each army die becomes a Death.
+
+**Exhausted Monsters (§12):** a Monster whose Group loses a battle moves 1 extra period, unless it is Steadfast.
+
+**Sigils:** 1 for winning a battle. Targets: Skirmish 5, Standard 8, Epic 12.
+
+**Monsters:** at most 2 per Group. They join your Hero or a Nexus you hold, and can never be left alone.
+
+**Spies:** 3 each. See Version 9.
+
+## Invented content
+- **Seven Heroes and factions.** Four are based on the cover: Nyxara, Thorne, Kael Vorn, Sera Ashwind. Ishara, Morgha and Brannoc are new in Version 10. None has a fixed home region.
+- **15 Monsters**, five per tier, each with its own die and most with an ability.
+- **24 Conclave designs** on top of the four basic actions: 18 with two copies each, and six Relics with one. Fourteen signature hexes, two per Hero, never appear in the Conclave.
+
+## Balance
+Measured for Version 10 with the computer playing itself on Standard length, 400 fresh games per player count. These are computer results, not proof of how people will play.
+
+| Win rate | 2 players | 3 players | 4 players |
+|---|---|---|---|
+| Even | 50% | 33% | 25% |
+| Nyxara | 54% | 31% | 17% |
+| Thorne | 44% | 31% | 21% |
+| Kael Vorn | 55% | 36% | 32% |
+| Sera Ashwind | 53% | 38% | 32% |
+| Ishara | 50% | 29% | 26% |
+| Morgha | 48% | 31% | 30% |
+| Brannoc | 46% | 38% | 17% |
+| Median rounds | 14 | 13 | 13 |
+| Won by holding Nexuses | 46% | 35% | 3% |
+
+Things to watch with real players:
+- Each Hero played only part of these games, so a gap of about 7 to 9 points can still be chance.
+- With 4 players, Nyxara and Brannoc look weak (17%), and Kael Vorn and Sera Ashwind strong (32%).
+- The attacker wins 75–77% of battles, because players choose their fights.
+- With 4 players almost every win comes from Sigils, not Nexuses.
+- Win rate by seat: 48/52 with 2 players, 33/36/32 with 3, 28/21/23/28 with 4.
+
+## Files
+- `js/data.js` content and numbers · `js/engine.js` rules · `js/ai.js` computer players · `js/art.js` drawings · `js/ui.js` interface
+- `js/board3d.js` 3D renderer · `js/dice3d.js` 3D dice · `js/models3d.js` finished models (generated, do not edit)
+- `tools/figures.js` describes every figure in code. After a change run `node tools/sculpt.js` to rebuild the models
+- `tests/sim.js` self-play and rule checks: `node tests/sim.js 100 0 2` (games, Sigil target, players)
+- `tests/balance.js` pools games over several processes and compares settings: `node tests/balance.js 200 '{"nexusDefense":1}'`
+- `tests/ui-bot.js` plays through the real interface
