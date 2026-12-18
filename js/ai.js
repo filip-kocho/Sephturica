@@ -105,7 +105,7 @@
     return best;
   }
   // Tower Patterns: what each is worth, and the average worth of a Tower that is still being filled
-  const PATTERN = { council: 2.6, pairs: 3.2, mirror: 2.6, crown: 4.5, dominion: 11 };
+  const PATTERN = { council: 1.3, pairs: 3.2, mirror: 2.6, crown: 4.5, dominion: 11 };
   const hope = new Map();
   function patternHope(P, slot, card) {
     const c = E.colours(P); c[slot] = E.suitOf(card); const left = c.filter(x => !x).length; if (left > 4) return 0;

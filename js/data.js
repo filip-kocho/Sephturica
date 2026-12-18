@@ -62,7 +62,7 @@
       strength: 3, die: [1, 1, 1, 1, 2, 'D'], short: 'Hero Strength 3 instead of 2' },
     emberborn: { name: 'Emberborn', hero: 'Sera Ashwind', title: 'the Wildfire', color: '#ff7a33', dark: '#6e2a0c',
       power: 'Outrider', text: 'A Group that includes your Hero marches 1 extra hex. If that extra hex starts a battle, the Group has \u22122 Strength.',
-      strength: 2, die: [0, 0, 1, 2, 'HD', 'DD'], short: 'Hero\u2019s Group marches +1 hex (\u22122 Strength if that hex starts a battle)' },
+      strength: 1, die: [0, 0, 1, 2, 'HD', 'DD'], short: 'Hero\u2019s Group marches +1 hex (\u22122 Strength if that hex starts a battle)' },
     sunspire: { name: 'Sunspire Court', hero: 'Ishara', title: 'the Sunseer', color: '#ffd84d', dark: '#6b4d08',
       power: 'Golden Tongue', text: 'Whenever you sacrifice tiles in a Rite, you may buy 1 extra tile from the Conclave that turn.',
       strength: 2, die: [1, 1, 2, 2, 2, 'HD'], short: '1 extra Conclave purchase when you sacrifice' },
@@ -234,7 +234,7 @@
   const kinds = c => Object.values(c.reduce((t, x) => { t[x] = (t[x] || 0) + 1; return t; }, {}));
   const CROWN = { march: [m(2, { atk: 1 })], recruit: [free(3)], gather: [ae(5)], spy: [sp(0), sp(0)] };
   const PATTERNS = [
-    { id: 'council',  name: 'Council',     text: 'All four colours', test: c => kinds(c).length === 4, gain: () => [surge(1)] },
+    { id: 'council',  name: 'Council',     text: 'All four colours', test: c => kinds(c).length === 4, gain: () => [draw(1)] },
     { id: 'pairs',    name: 'Three Pairs', text: 'Three colours, two tiles of each', test: c => kinds(c).join() === '2,2,2', gain: () => [ae(4)] },
     { id: 'mirror',   name: 'Mirror',      text: 'The two bottom corners share a colour, and so do the two middle tiles', test: c => c[0] === c[2] && c[3] === c[4], gain: () => [draw(2)] },
     { id: 'crown',    name: 'Crown',       text: 'The top three tiles are one colour', test: c => c[3] === c[4] && c[4] === c[5], gain: c => CROWN[c[5]] },

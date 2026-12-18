@@ -186,7 +186,7 @@
   const SIGN = { council: 'M6 .5 8.500 3 6 5.500 3.500 3ZM6 6.500 8.500 9 6 11.500 3.500 9ZM3 3.500 5.500 6 3 8.500.5 6ZM9 3.500 11.500 6 9 8.500 6.500 6Z', pairs: 'M1 1h4v2.600H1ZM7 1h4v2.600H7ZM1 4.700h4v2.600H1ZM7 4.700h4v2.600H7ZM1 8.400h4V11H1ZM7 8.400h4V11H7Z', mirror: 'M5.300 1V11L0 6ZM6.700 1V11L12 6Z', crown: 'M1 10.500V3l3 2.800L6 1l2 4.800L11 3v7.500Z', dominion: 'M6 0 11.200 3V9L6 12 .8 9V3Z' };
   const sign = id => `<svg class="sign" viewBox="0 0 12 12" aria-hidden="true"><path d="${SIGN[id]}"/></svg>`;
   const inRite = () => S.phase === 'rite' || S.phase === 'pattern';
-  const PRIZE = { council: '+1 Action', pairs: '+4 \u00c6', mirror: '+2 Draw', crown: 'by colour', dominion: '+1 Sigil' };
+  const PRIZE = { council: '+1 Draw', pairs: '+4 \u00c6', mirror: '+2 Draw', crown: 'by colour', dominion: '+1 Sigil' };
   const crownText = () => Object.keys(D.CROWN).map(k => D.SUITS[k] + ': ' + D.describe(D.CROWN[k])).join('. ');
   const prizeText = x => (x.id === 'crown' ? crownText() : D.describe(x.gain([])));
   function renderPatterns(me) {
