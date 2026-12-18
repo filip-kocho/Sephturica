@@ -18,6 +18,7 @@ function check(s, last) {
     if (s.hex.filter(h => h.o === p && h.h).length + (s.retreat && s.retreat.p === p && s.retreat.f.h ? 1 : 0) !== (P.home < 0 ? 0 : 1)) bad('hero count'); if (P.sig < 0) bad('negative sigils'); if (P.ae < 0) bad('negative aether');
     if (P.spies + E.spiesOut(s, p) !== 3) bad('spies');
   });
+  if (s.phase === 'pattern' && (s.pats.length < 2 || s.pending.length)) bad('pattern choice');
   const cards = s.market.length + s.decks[1].length + s.decks[2].length + s.decks[3].length + s.P.reduce((t, P) => t + E.deckSize(P) + P.gone, 0), extra = s.P.length * 12 + Object.values(D.CARDS).reduce((t, K) => t + (K.rank ? D.CONFIG.marketCopies[K.rank] : 0), 0);
   if (cards < extra) bad('cards vanished');
 }
@@ -34,7 +35,7 @@ for (const n of process.argv[4] ? [+process.argv[4]] : [2, 3, 4]) {
     try {
       while (s.winner < 0 && s.round <= 60 && c++ < 6000) {
         const a = AI.next(s, 'adept'), e = E.act(s, a); acts[a.t] = (acts[a.t] || 0) + 1; if (e) throw new Error('illegal: ' + e + ' ' + JSON.stringify(a));
-        s.ev.forEach(x => { if (x.k === 'battle') { battles++; if (x.b.result === 'at') atk++; if (x.b.result === 'tie') acts.tie = (acts.tie || 0) + 1; for (const k of ['at', 'df']) { const X = x.b[k], sum = X.rolls.concat(X.hrolls, X.mrolls); if (X.total !== X.strength + sum.reduce((t, f) => t + D.hits(f), 0)) throw new Error('total'); if (X.rolls.length > X.a) throw new Error('army dice'); acts.dead = (acts.dead || 0) + X.loss; } } if (x.k === 'buy') acts['buy' + D.CARDS[x.c].rank] = (acts['buy' + D.CARDS[x.c].rank] || 0) + 1; if (x.k === 'retreat') { const q = x.to === s.P[x.p].home ? 'toHome' : 'toHex'; acts[q] = (acts[q] || 0) + 1; } if (x.k === 'siphon') acts.siphon = (acts.siphon || 0) + x.n; if (x.k === 'link') acts.link = (acts.link || 0) + x.n; }); s.ev = []; check(s, a);
+        s.ev.forEach(x => { if (x.k === 'pattern') acts[x.id] = (acts[x.id] || 0) + 1; if (x.k === 'battle') { battles++; if (x.b.result === 'at') atk++; if (x.b.result === 'tie') acts.tie = (acts.tie || 0) + 1; for (const k of ['at', 'df']) { const X = x.b[k], sum = X.rolls.concat(X.hrolls, X.mrolls); if (X.total !== X.strength + sum.reduce((t, f) => t + D.hits(f), 0)) throw new Error('total'); if (X.rolls.length > X.a) throw new Error('army dice'); acts.dead = (acts.dead || 0) + X.loss; } } if (x.k === 'buy') acts['buy' + D.CARDS[x.c].rank] = (acts['buy' + D.CARDS[x.c].rank] || 0) + 1; if (x.k === 'retreat') { const q = x.to === s.P[x.p].home ? 'toHome' : 'toHex'; acts[q] = (acts[q] || 0) + 1; } if (x.k === 'siphon') acts.siphon = (acts.siphon || 0) + x.n; if (x.k === 'link') acts.link = (acts.link || 0) + x.n; }); s.ev = []; check(s, a);
       }
     } catch (e) { bad++; console.log(e.stack.split('\n').slice(0, 4).join('\n')); continue; }
     if (s.winner < 0) { capped++; continue; }
@@ -45,6 +46,7 @@ for (const n of process.argv[4] ? [+process.argv[4]] : [2, 3, 4]) {
   rounds.sort((a, b) => a - b);
   console.log(`\n${n} players: rounds min ${rounds[0]} median ${rounds[rounds.length >> 1]} max ${rounds[rounds.length - 1]}, capped ${capped}, by`, why);
   console.log('  win rate by faction', F.map(f => f + ' ' + Math.round(100 * (win[f] || 0) / (seen[f] || 1)) + '%').join(', '), '| by seat', seat.slice(0, n).join('/'));
+  console.log('  patterns per game: ' + D.PATTERNS.map(x => x.name + ' ' + ((acts[x.id] || 0) / N).toFixed(1)).join(', '));
   console.log(`  per game: ${(battles / N).toFixed(1)} battles (attacker wins ${Math.round(100 * atk / battles)}%), ${(summons / N).toFixed(1)} summons, ${(rites / N).toFixed(1)} rites, tiles played/channelled ${(acts.play / N).toFixed(0)}/${((acts.channel || 0) / N).toFixed(0)}, links ${((acts.link || 0) / N).toFixed(1)}, bought ${['buy1', 'buy2', 'buy3'].map(k => ((acts[k] || 0) / N).toFixed(1)).join('/')}, spy actions ${((acts.spy || 0) / N).toFixed(1)}, stolen by Spies ${((acts.siphon || 0) / N).toFixed(1)}; draws ${((acts.tie || 0) / N).toFixed(1)}, armies killed ${((acts.dead || 0) / N).toFixed(1)}, retreats one hex/home ${((acts.toHex || 0) / N).toFixed(1)}/${((acts.toHome || 0) / N).toFixed(1)}; ${((Date.now() - t0) / N / 1000).toFixed(1)}s`);
 }
 console.log(bad ? '\nFAILED games: ' + bad : process.env.RAW ? '' : '\nAll rule checks passed');

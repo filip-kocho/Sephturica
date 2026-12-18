@@ -4,6 +4,21 @@ Your rulebook (`SEPHTURICA.docx`) is the source. This file lists every rule I ch
 
 **To play:** open `index.html` in a browser. No installation or internet is needed.
 
+## Version 13: Tower Patterns
+When a full Tower begins its Ascension Rite, its colours may show a pattern. You gain the reward before you sacrifice. If it shows several patterns, you choose one. A Rite that starts because you own too few tiles to fill the Tower gives no pattern.
+
+| Pattern | What the Tower shows | Reward |
+|---|---|---|
+| Council | All four colours | +1 Action |
+| Three Pairs | Three colours, two tiles of each | 4 Æ |
+| Mirror | The two bottom corners share a colour, and so do the two middle tiles | +2 Draw |
+| Crown | The top three tiles are one colour | March: March 2 with +1 Strength. Recruit: 3 free armies at home. Gather: 5 Æ. Espionage: 2 free Spy actions |
+| Dominion | Five or six tiles of one colour | 1 Sigil |
+
+- The list beside the Tower shows which patterns you can still complete with the tiles you own. For a rival's Tower it looks only at the colours on show, so it gives away nothing about their hidden tiles.
+- When you choose a tile, small signs on each open slot show which patterns stay possible there. They appear once the Tower holds two tiles.
+- The computer weighs the patterns it can still reach when it places a tile. It does not yet shape its whole bag for Dominion, so a person may reach Dominion more often than the tests show.
+
 ## Version 12: sacrifice opens the Conclave
 Your two changes:
 - **The Nexus Tower is in the player area,** beside the hand. A small copy of every player's Tower is in their panel, so you can see when a rival is close to a Rite. On a phone the Tower opens when you choose a tile.
@@ -11,7 +26,7 @@ Your two changes:
 
 Choices I made to complete the rule:
 - Each tile you sacrifice opens 1 purchase, for that turn only. Each also still takes 1 Æ off your next purchase.
-- Ishara used to buy 2 tiles per turn. Now she may buy 1 extra tile in any turn she sacrifices.
+- Ishara used to buy 2 tiles per turn at 1 Æ less. Now she may buy 1 extra tile in any turn she sacrifices. Her discount was removed after she won 40% of 4-player games in two tests.
 - Discounts from tiles such as Sigil Forgery and Sun Caravan are kept until your next purchase, because you can no longer buy every turn.
 
 ## Version 11: longer games and Realms
@@ -77,7 +92,7 @@ What I added to make it work:
 | Thorne, Verdant Pact | 2 | 2 × Miss, 2 × +1, 2 × +2 | Whenever you recruit, you may also place armies on your Hero’s hex. | Rootpath, Grove Call |
 | Kael Vorn, Frostborn Legion | 3 | 4 × +1, +2, Kill 1 | Your Hero has Strength 3 instead of 2. | Iron Vanguard, Winter Levy |
 | Sera Ashwind, Emberborn | 2 | 2 × Miss, +1, +2, +1 and Kill 1, Kill 2 | A Group that includes your Hero marches 1 extra hex. If that extra hex starts a battle, the Group has −2 Strength. | Wildfire Charge, Stoke the Flames |
-| Ishara, Sunspire Court | 2 | 2 × +1, 3 × +2, +1 and Kill 1 | Conclave tiles cost you 1 Æ less, and whenever you sacrifice, you may buy 1 extra tile. | Sun Caravan, Mirage Step |
+| Ishara, Sunspire Court | 2 | 2 × +1, 3 × +2, +1 and Kill 1 | Whenever you sacrifice tiles in a Rite, you may buy 1 extra tile from the Conclave that turn. | Sun Caravan, Mirage Step |
 | Morgha, Mirekin | 2 | Miss, 2 × +1, +2, Kill 1, Kill 2 | Monsters cost you 1 Æ less. Each Monster that fights beside your Hero gives +1 Strength. | Beast Rite, Poison Fen |
 | Brannoc, Cradle Guard | 2 | Miss, +1, 3 × +2, +1 and Kill 1 | Your Groups have +1 Strength while defending, and lose 1 fewer army there. | Shieldwall, Deep Forges |
 
@@ -244,29 +259,41 @@ What I decided to make that work:
 - **24 Conclave designs** on top of the four basic actions: 18 with two copies each, and six Relics with one. Fourteen signature hexes, two per Hero, never appear in the Conclave.
 
 ## Balance
-Measured for Version 12 with the computer playing itself on Standard length, 210 fresh games per player count. These are computer results, not proof of how people will play.
+Measured for Version 13 with the computer playing itself on Standard length, 210 fresh games per player count. These are computer results, not proof of how people will play.
 
 | Win rate | 2 players | 3 players | 4 players |
 |---|---|---|---|
 | Even | 50% | 33% | 25% |
-| Nyxara | 48% | 27% | 14% |
-| Thorne | 61% | 43% | 26% |
-| Kael Vorn | 39% | 29% | 27% |
-| Sera Ashwind | 55% | 34% | 32% |
-| Ishara | 60% | 40% | 40% |
-| Morgha | 43% | 30% | 19% |
-| Brannoc | 46% | 30% | 16% |
-| Median rounds | 19 | 17 | 17 |
-| Won by holding Nexuses | 6% | 3% | 4% |
+| Nyxara | 46% | 31% | 20% |
+| Thorne | 57% | 34% | 25% |
+| Kael Vorn | 37% | 29% | 21% |
+| Sera Ashwind | 61% | 53% | 35% |
+| Ishara | 55% | 32% | 33% |
+| Morgha | 49% | 30% | 18% |
+| Brannoc | 45% | 27% | 22% |
+| Median rounds | 17 | 15 | 15 |
+| Won by holding Nexuses | 4% | 2% | 8% |
+
+Patterns completed per game, all players together (20 more games per player count):
+
+| Pattern | 2 players | 3 players | 4 players |
+|---|---|---|---|
+| Council | 6.0 | 6.8 | 9.7 |
+| Three Pairs | 2.2 | 1.8 | 2.4 |
+| Mirror | 0.6 | 0.7 | 0.8 |
+| Crown | 0.3 | 0.9 | 2.0 |
+| Dominion | 0.4 | 0.4 | 0.5 |
 
 Things to watch with real players:
 - Each Hero played only part of these games, so a gap of about 8 to 13 points can still be chance.
-- Ishara won 40% of 4-player games here and in the Version 11 test. That is probably real: she needs a small trim.
-- Nyxara stays weak with 4 players (13–18% in four runs).
+- Games are 1 to 3 rounds shorter than before the patterns (19, 18 and 16).
+- Sera was high in the last two tests (60%, 44%, 42%, then 61%, 53%, 35%). That is probably real: she needs a trim.
+- Nyxara reached 20% with 4 players, her best of six runs.
+- Council makes up more than half of all patterns. If it feels automatic, weaken its reward or make it harder.
 - The attacker wins 81–82% of battles, up from 75–77% in Version 10.
 - Almost every win comes from Sigils, not Nexuses.
-- Opening the Conclave only by sacrifice did not reduce buying much: computer players buy about as many tiles as in Version 11. The Acolyte tiles still sell out in most games.
-- Win rate by seat: 49/51 with 2 players, 30/33/37 with 3, 26/25/24/24 with 4.
+- In the test before this one, 1 of 630 games had no winner after 60 rounds. A rare stalemate is possible.
+- Win rate by seat: 45/55 with 2 players, 36/35/29 with 3, 30/21/29/20 with 4.
 
 ## Files
 - Before publishing an update, raise every `v=` number in `index.html` by one. Otherwise returning visitors can get a mix of old and new files for 10 minutes

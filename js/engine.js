@@ -23,6 +23,19 @@
 
   const TOUCH = [[1, 3], [0, 2, 3, 4], [1, 4], [0, 1, 4, 5], [1, 2, 3, 5], [3, 4]];   // Tower slots that share an edge
 
+  /* ---------- Tower Patterns ---------- */
+  const suitOf = c => c && D.CARDS[c.c].suit, colours = P => P.tower.map(suitOf);
+  const patterns = c => (c.every(Boolean) ? D.PATTERNS.filter(x => x.test(c)) : []);
+  // the colours of the tiles a player could still add to this Tower
+  function pool(P, without) { const n = {}; P.hand.concat(P.bag, P.spent).forEach(c => { if (c !== without) n[suitOf(c)] = (n[suitOf(c)] || 0) + 1; }); return n; }
+  // calls fn(colours, chance) for every way to fill the empty slots from that pool
+  function fills(c, n, fn, chance) {
+    chance = chance === undefined ? 1 : chance; const i = c.indexOf(undefined) < 0 ? c.findIndex(x => !x) : c.indexOf(undefined); if (i < 0) return fn(c, chance);
+    const all = Object.values(n).reduce((t, x) => t + x, 0);
+    for (const k in n) if (n[k] > 0) { const d = c.slice(), q = Object.assign({}, n), w = n[k] / all; d[i] = k; q[k]--; fills(d, q, fn, chance * w); }
+  }
+  function reachable(c, n) { const ok = new Set(); fills(c, n, d => patterns(d).forEach(x => ok.add(x.id))); return ok; }
+
   /* ---------- seeded randomness ---------- */
   function rnd(s) {
     s.rng = (s.rng + 0x6D2B79F5) | 0;
@@ -173,7 +186,7 @@
     return [...set].filter(i => s.hex[i].m.length < C.maxMonsters);
   }
   const settleSpots = s => NEXUS.filter(i => homeOwner(s, i) < 0 && !(C.neutralCentre && HEX[i].realm === 0));
-  const price = (s, c) => Math.max(0, D.CARDS[c].price - (s.P[s.turn].deal || 0) - (s.P[s.turn].faction === 'sunspire' ? 1 : 0));
+  const price = (s, c) => Math.max(0, D.CARDS[c].price - (s.P[s.turn].deal || 0));
   const buys = s => s.buys || 0;       // purchases open this turn: only a sacrifice opens the Conclave
   function canBuy(s, u) {
     const P = s.P[s.turn], t = s.market.find(x => x.u === u); if (!t) return 'Not in the Conclave';
@@ -393,13 +406,21 @@
       else if (e.k === 'pact') { s.pactN += e.n; if (e.any) s.pactAny = 1; }
     }
     if (s.winner >= 0) return;
+    if (s.phase === 'patternFx') { s.phase = 'rite'; return; }      // the reward is used, now the sacrifices
     if (s.phase === 'riteFx') {
       s.phase = 'main';
       if (!owned(P).length) { P.hand.push({ u: s.uid++, c: 'march' }); log(s, p, 'receives a March'); }   // nobody is left without tiles
     }
     if (s.phase === 'main' && P.tower.some(Boolean) && (P.tower.every(Boolean) || !owned(P).length)) {
       s.phase = 'rite'; P.stats.rites++; log(s, p, 'begins an Ascension Rite', 'rite'); s.ev.push({ k: 'rite', p });
+      s.pats = patterns(colours(P)).map(x => x.id);
+      if (s.pats.length === 1) { claim(s, s.pats[0]); flow(s); } else if (s.pats.length) s.phase = 'pattern';      // several: the player chooses one
     }
+  }
+  function claim(s, id) {
+    const p = s.turn, c = colours(s.P[p]), X = D.PATTERNS.find(x => x.id === id), fx = X.gain(c).map(x => Object.assign({}, x));
+    log(s, p, 'completes the ' + X.name + ' pattern: ' + D.describe(fx), 'rite'); s.ev.push({ k: 'pattern', p, id, text: D.describe(fx) });
+    s.phase = 'patternFx'; s.pending = fx; s.pats = [];
   }
   function gainAe(s, p, n, note) { s.P[p].ae += n; log(s, p, 'gains ' + n + ' \u00c6' + (note ? ' (' + note + ')' : '')); s.ev.push({ k: 'ae', p, n }); }
 
@@ -500,6 +521,11 @@
         P.track.push({ m: a.id, at: D.MONSTERS[a.id].enter - 1 }); s.hex[a.hex].m.push(a.id);
         log(s, p, 'summons ' + D.MONSTERS[a.id].name, 'monster'); s.ev.push({ k: 'summon', p, id: a.id, hex: a.hex }); break;
       }
+      case 'pattern': {
+        if (s.phase !== 'pattern') return 'No pattern to choose';
+        if (!s.pats.includes(a.id)) return 'Your Tower does not show that pattern';
+        claim(s, a.id); break;
+      }
       case 'rite': {
         if (s.phase !== 'rite') return 'No Rite in progress';
         const fx = [];
@@ -530,7 +556,7 @@
   }
 
   const actor = s => (s.retreat ? s.retreat.p : s.turn);      // whose decision it is now
-  const E = { ruler, realmsOf, throneFor, actor, buys, signature, settleSpots, price, canBuy, rankOf, HEX, NB, NEXUS, DIST, SLOT_TIER, SUPPORT, newGame, clone, act, rnd, terrain, nexuses, heroHex, spiesOut, homeOwner, deckSize, slotOpen, openSlots, links, TOUCH, stretch, renter,
+  const E = { patterns, colours, pool, fills, reachable, suitOf, ruler, realmsOf, throneFor, actor, buys, signature, settleSpots, price, canBuy, rankOf, HEX, NB, NEXUS, DIST, SLOT_TIER, SUPPORT, newGame, clone, act, rnd, terrain, nexuses, heroHex, spiesOut, homeOwner, deckSize, slotOpen, openSlots, links, TOUCH, stretch, renter,
     monsterFree, hops, reach, validForce, recruitSpots, spyCost, spyOptions, killTargets, summonCost, summonSpots, canSummon, battleSetup, odds };
   root.SEPH.engine = E;
   if (typeof module !== 'undefined') module.exports = E;

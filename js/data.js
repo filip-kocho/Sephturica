@@ -64,8 +64,8 @@
       power: 'Outrider', text: 'A Group that includes your Hero marches 1 extra hex. If that extra hex starts a battle, the Group has \u22122 Strength.',
       strength: 2, die: [0, 0, 1, 2, 'HD', 'DD'], short: 'Hero\u2019s Group marches +1 hex (\u22122 Strength if that hex starts a battle)' },
     sunspire: { name: 'Sunspire Court', hero: 'Ishara', title: 'the Sunseer', color: '#ffd84d', dark: '#6b4d08',
-      power: 'Golden Tongue', text: 'Conclave tiles cost you 1 \u00c6 less, and whenever you sacrifice, you may buy 1 extra tile.',
-      strength: 2, die: [1, 1, 2, 2, 2, 'HD'], short: 'Conclave tiles cost 1 \u00c6 less, 1 extra purchase when you sacrifice' },
+      power: 'Golden Tongue', text: 'Whenever you sacrifice tiles in a Rite, you may buy 1 extra tile from the Conclave that turn.',
+      strength: 2, die: [1, 1, 2, 2, 2, 'HD'], short: '1 extra Conclave purchase when you sacrifice' },
     mirekin: { name: 'Mirekin', hero: 'Morgha', title: 'the Beastcaller', color: '#2fc9b8', dark: '#0b4a45',
       power: 'Beastbond', text: 'Monsters cost you 1 \u00c6 less. Each Monster that fights beside your Hero gives +1 Strength.',
       strength: 2, die: [0, 1, 1, 2, 'D', 'DD'], short: 'Monsters cost 1 \u00c6 less, +1 Strength each beside the Hero' },
@@ -230,6 +230,17 @@
     return short ? brief(e) : describe(e);
   }
 
+  // Tower Patterns: checked when a full Tower begins its Rite. c holds the six colours: slots 0-2 at the bottom, 3-4 in the middle, 5 on top
+  const kinds = c => Object.values(c.reduce((t, x) => { t[x] = (t[x] || 0) + 1; return t; }, {}));
+  const CROWN = { march: [m(2, { atk: 1 })], recruit: [free(3)], gather: [ae(5)], spy: [sp(0), sp(0)] };
+  const PATTERNS = [
+    { id: 'council',  name: 'Council',     text: 'All four colours', test: c => kinds(c).length === 4, gain: () => [surge(1)] },
+    { id: 'pairs',    name: 'Three Pairs', text: 'Three colours, two tiles of each', test: c => kinds(c).join() === '2,2,2', gain: () => [ae(4)] },
+    { id: 'mirror',   name: 'Mirror',      text: 'The two bottom corners share a colour, and so do the two middle tiles', test: c => c[0] === c[2] && c[3] === c[4], gain: () => [draw(2)] },
+    { id: 'crown',    name: 'Crown',       text: 'The top three tiles are one colour', test: c => c[3] === c[4] && c[4] === c[5], gain: c => CROWN[c[5]] },
+    { id: 'dominion', name: 'Dominion',    text: 'Five or six tiles of one colour', test: c => Math.max(...kinds(c)) >= 5, gain: () => [sig(1)] },
+  ];
+
   // how a Monster behaves on the Primal Time Track
   const PACE = { rush: ['Frenzied', 'moves 1 extra period when it attacks'], feed: ['Feeding', 'moves back 1 period when it wins a battle'], steady: ['Steadfast', 'loses no period when defeated'] };
   // the arcane light of each Monster, used by its figure and its die
@@ -237,6 +248,6 @@
   const paceOf = M => PACE[Object.keys(M.pace)[0]];
 
   root.SEPH = root.SEPH || {};
-  root.SEPH.data = { CONFIG, hits, deaths, BATTLE_DIE, VOID_DIE, TERRAIN, FACTIONS, SUITS, CARDS, RANKS, MONSTERS, describe, brief, LINKS, linkText, PACE, paceOf, AURA };
+  root.SEPH.data = { CONFIG, hits, deaths, BATTLE_DIE, VOID_DIE, TERRAIN, FACTIONS, SUITS, CARDS, RANKS, MONSTERS, describe, brief, LINKS, linkText, PATTERNS, CROWN, PACE, paceOf, AURA };
   if (typeof module !== 'undefined') module.exports = root.SEPH.data;
 })(typeof window !== 'undefined' ? window : globalThis);

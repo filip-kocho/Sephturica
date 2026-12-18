@@ -104,6 +104,16 @@
     for (const a of stepActions(s)) { const v = tryAct(s, a, p, deep && s.pending.length > 1); if (v > best.v) best = { v, a }; }
     return best;
   }
+  // Tower Patterns: what each is worth, and the average worth of a Tower that is still being filled
+  const PATTERN = { council: 2.6, pairs: 3.2, mirror: 2.6, crown: 4.5, dominion: 11 };
+  const hope = new Map();
+  function patternHope(P, slot, card) {
+    const c = E.colours(P); c[slot] = E.suitOf(card); const left = c.filter(x => !x).length; if (left > 4) return 0;
+    const best = d => E.patterns(d).reduce((t, x) => Math.max(t, PATTERN[x.id]), 0);
+    if (!left) return E.patterns(c).length > 1 ? best(c) : 0;      // a single pattern is already part of the look-ahead
+    const n = E.pool(P, card), key = c.join() + '|' + Object.keys(D.SUITS).map(k => n[k] || 0); if (hope.has(key)) return hope.get(key);
+    let v = 0; E.fills(c, n, (d, w) => { v += w * best(d); }); if (hope.size > 5000) hope.clear(); hope.set(key, v * 0.8); return v * 0.8;
+  }
   function riteChoice(s) {
     const P = s.P[s.turn], T = P.tower; let size = E.deckSize(P);
     const worth = c => {
@@ -143,6 +153,7 @@
     if (s.phase === 'setup') return settle(s);
     const p = s.turn, P = s.P[p], noise = level === 'novice' ? 5 : 0.3;
     if (s.phase === 'rite') return riteChoice(s);
+    if (s.phase === 'pattern') return s.pats.map(id => ({ v: tryAct(s, { t: 'pattern', id }, p, true), a: { t: 'pattern', id } })).sort((a, b) => b.v - a.v)[0].a;
     if (s.pending.length) return bestStep(s, p, true).a;
 
     const base = evaluate(s, p); let best = { v: -1e9, a: { t: 'end' } };
@@ -152,7 +163,7 @@
       const tiers = new Set();
       for (const slot of E.openSlots(P)) {
         const tier = E.SLOT_TIER[slot], kind = tier + '/' + E.links(P, slot, c.c); if (tiers.has(kind)) continue; tiers.add(kind);
-        const v = tryAct(s, { t: 'play', u: c.u, slot }, p, true) + 1.2 + Math.random() * noise; if (v > best.v) best = { v, a: { t: 'play', u: c.u, slot } };
+        const v = tryAct(s, { t: 'play', u: c.u, slot }, p, true) + patternHope(P, slot, c) + 1.2 + Math.random() * noise; if (v > best.v) best = { v, a: { t: 'play', u: c.u, slot } };
       }
       const v = tryAct(s, { t: 'channel', u: c.u }, p, false) + Math.random() * noise; if (v > best.v) best = { v, a: { t: 'channel', u: c.u } };
     }

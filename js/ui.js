@@ -71,7 +71,7 @@
       <main class="${use3() ? 'three' : ''}">${use3() ? '<canvas id="gl"></canvas><svg id="map" role="group" aria-label="World map"><g id="live"></g></svg><div id="view"><button class="btn" data-a="zin" aria-label="Zoom in" title="Zoom in">+</button><button class="btn" data-a="zout" aria-label="Zoom out" title="Zoom out">\u2212</button><button class="btn" data-a="zfit" title="Show the whole board">Reset</button></div>'
         : `<svg id="map" viewBox="${A.viewBox}" role="group" aria-label="World map"><g id="land">${A.mapStatic(S.terr)}</g><g id="live"></g><g id="fx" pointer-events="none"></g></svg>`}<div id="tip"></div></main>
       <aside id="right"><div id="market"></div></aside>
-      <footer><div id="tower"></div><div id="hand"></div><div id="prompt"></div></footer>`;
+      <footer><div id="tower"></div><div id="patterns"></div><div id="hand"></div><div id="prompt"></div></footer>`;
     if (view3) view3.stop(); view3 = use3() ? G.board($('#gl'), S, facOf, place) : null;
   }
   const badge = (n, icon, t) => `<span class="stat" title="${t}">${icon}${n}</span>`;
@@ -86,7 +86,7 @@
       <div class="pips" aria-label="${P.sig} of ${S.target} Sigils">${Array.from({ length: S.target }, (_, k) => `<i class="${k < P.sig ? 'on' : ''}"></i>`).join('')}</div>
       <div class="stats">${badge(P.sig, A.sigil(), 'Sigils')}${badge(P.ae, A.ae(), 'Aether')}<span class="stat ${E.nexuses(S, i) >= S.throne ? 'hot' : ''}" title="Nexuses held"><svg viewBox="-20 -32 40 42" class="ic"><path d="M0-30 9-10 0 8-9-10Z" fill="#c9a8ff"/><path d="M-13-8-9 2-13 8-17 2ZM13-8 17 2 13 8 9 2Z" fill="#9a71f0"/></svg>${E.nexuses(S, i)}</span>${badge(P.spies, A.spy('ic'), 'Spies in reserve')}${badge(E.deckSize(P), '<svg viewBox="0 0 48 48" class="ic"><path d="M10 6h22v32H10z" fill="currentColor" opacity=".5"/><path d="M16 12h22v32H16z" fill="currentColor"/></svg>', 'Hex tiles owned')}</div></div>${heroCard(P.faction)}${trackHtml(i)}</section>`).join('');
     $('#log').innerHTML = S.log.slice(-60).reverse().map(l => `<p class="${l.kind}">${l.p >= 0 ? `<b style="color:${col(l.p)}">${esc(S.P[l.p].name)}</b> ` : ''}${esc(l.text)}</p>`).join('');
-    renderMap(me); renderTower(own); renderMarket(); renderPrompt(me); renderHand(own);
+    renderMap(me); renderTower(own); renderPatterns(own); renderMarket(); renderPrompt(me); renderHand(own);
   }
   // the Towers of all players, small, in their panels
   const miniTower = P => { const at = [[-9, 8], [0, 8], [9, 8], [-4.5, .2], [4.5, .2], [0, -7.6]], n = P.tower.filter(Boolean).length;
@@ -182,13 +182,28 @@
   }
   const smallHtml = t => `<button class="hx small full ${D.CARDS[t.c].suit}" data-a="peek" data-c="${t.c}" title="${esc(fullText(t))}"><span class="in">${tileArt(t.c)}<b>${D.CARDS[t.c].name}</b></span></button>`;
   const canPlay = () => !S.retreat && S.phase === 'main' && !S.pending.length && S.plays > 0;
+  // Tower Patterns: one small sign each, used in the list, on the slots and in the Rite
+  const SIGN = { council: 'M6 .5 8.500 3 6 5.500 3.500 3ZM6 6.500 8.500 9 6 11.500 3.500 9ZM3 3.500 5.500 6 3 8.500.5 6ZM9 3.500 11.500 6 9 8.500 6.500 6Z', pairs: 'M1 1h4v2.600H1ZM7 1h4v2.600H7ZM1 4.700h4v2.600H1ZM7 4.700h4v2.600H7ZM1 8.400h4V11H1ZM7 8.400h4V11H7Z', mirror: 'M5.300 1V11L0 6ZM6.700 1V11L12 6Z', crown: 'M1 10.500V3l3 2.800L6 1l2 4.800L11 3v7.500Z', dominion: 'M6 0 11.200 3V9L6 12 .8 9V3Z' };
+  const sign = id => `<svg class="sign" viewBox="0 0 12 12" aria-hidden="true"><path d="${SIGN[id]}"/></svg>`;
+  const inRite = () => S.phase === 'rite' || S.phase === 'pattern';
+  const PRIZE = { council: '+1 Action', pairs: '+4 \u00c6', mirror: '+2 Draw', crown: 'by colour', dominion: '+1 Sigil' };
+  const crownText = () => Object.keys(D.CROWN).map(k => D.SUITS[k] + ': ' + D.describe(D.CROWN[k])).join('. ');
+  const prizeText = x => (x.id === 'crown' ? crownText() : D.describe(x.gain([])));
+  function renderPatterns(me) {
+    const P = S.P[S.turn], c = E.colours(P), done = E.patterns(c).map(x => x.id), can = E.reachable(c, me ? E.pool(P) : { march: 6, recruit: 6, gather: 6, spy: 6 });      // a rival's own tiles stay secret
+    $('#patterns').innerHTML = `<h2>Patterns</h2>${D.PATTERNS.map(x => { const on = done.includes(x.id), k = on ? 'done' : can.has(x.id) ? 'can' : 'lost';
+      return `<button class="pat ${k}" data-a="guide" title="${esc(`${x.name}: ${x.text}. Reward: ${prizeText(x)}. ` + (on ? 'Complete.' : k === 'can' ? 'Still possible in this Tower.' : 'No longer possible in this Tower.' + (me ? ' This counts only the tiles you own now.' : '')))}">${sign(x.id)}<span><b>${x.name}</b><small>${PRIZE[x.id]}</small></span></button>`; }).join('')}`;
+  }
   function renderTower(me) {
     const P = S.P[S.turn], tile = me && U.card && P.hand.find(c => c.u === U.card);
+    const filled = P.tower.filter(Boolean).length;
+    // which patterns stay possible if the chosen tile goes here: shown once the Tower has two tiles
+    const signs = i => { const c = E.colours(P); c[i] = E.suitOf(tile); return filled < 2 ? '' : `<span class="signs">${D.PATTERNS.filter(x => E.reachable(c, E.pool(P, tile)).has(x.id)).map(x => sign(x.id)).join('')}</span>`; };
     const slot = i => {
       const c = P.tower[i], t = E.SLOT_TIER[i];
       if (c) return smallHtml(c);
       const n = tile ? E.links(P, i, tile.c) : 0, bonus = n ? `<em>${D.linkText(D.CARDS[tile.c].suit, n, true)}</em>` : '';
-      if (tile && canPlay() && E.slotOpen(P.tower, i)) return `<button class="hx small open" data-a="slot" data-i="${i}" title="${esc(D.describe(D.CARDS[tile.c].tiers[t]) + (bonus ? '. Link bonus: ' + D.linkText(D.CARDS[tile.c].suit, n) : ''))}"><span class="in">${bonus || lvl(t)}<b>${D.brief(D.CARDS[tile.c].tiers[t])}</b></span></button>`;
+      if (tile && canPlay() && E.slotOpen(P.tower, i)) return `<button class="hx small open" data-a="slot" data-i="${i}" title="${esc(D.describe(D.CARDS[tile.c].tiers[t]) + (bonus ? '. Link bonus: ' + D.linkText(D.CARDS[tile.c].suit, n) : ''))}"><span class="in">${bonus || lvl(t)}<b>${D.brief(D.CARDS[tile.c].tiers[t])}</b>${signs(i)}</span></button>`;
       return `<span class="hx small ${E.slotOpen(P.tower, i) ? 'ready' : 'shut'}"><span class="in">${lvl(t)}</span></span>`;
     };
     $('#tower').innerHTML = `<h2>Nexus Tower</h2><div class="comb" id="comb"><div>${slot(5)}</div><div>${slot(3)}${slot(4)}</div><div>${slot(0)}${slot(1)}${slot(2)}</div></div>
@@ -263,7 +278,7 @@
       msg = `<b>Espionage (${c ? c + ' \u00c6' : 'free'}).</b> <span class="force">${way('place', 'Place', o.place.length)}${way('move', 'Move', o.from.length)}${way('remove', 'Remove', o.remove.length)}</span> ` + (U.spyFrom >= 0 ? 'Choose the rival hex it moves to.' : k === 'place' ? `Choose a rival hex. On a Nexus the Spy steals ${C.spySteal} \u00c6 each turn; on any Group it costs them ${C.spyDice} army die against you.` : k === 'move' ? 'Choose one of your Spies.' : 'Choose your hex with an enemy Spy.');
       ctl = (U.spyFrom >= 0 ? btn('cancel', 'Back') : '') + btn('skip', 'Skip');
     } else if (e && e.k === 'kill') { msg = `<b>Poison 1 army${e.cost ? ' for ' + e.cost + ' \u00c6' : ''}.</b> Choose a rival hex next to one of yours, or one holding your Spy.`; ctl = btn('skip', 'Skip'); }
-    else if (S.phase === 'rite') { msg = 'The Ascension Rite awaits.'; ctl = btn('riteopen', 'Open the Rite', 'gold'); }
+    else if (inRite()) { msg = 'The Ascension Rite awaits.'; ctl = btn('riteopen', 'Open the Rite', 'gold'); }
     else {
       const playable = S.plays > 0 && P.hand.length, beast = !S.summoned && D.MONSTERS.some(M => !E.canSummon(S, M.id));
       const tile = U.card && P.hand.find(c => c.u === U.card);
@@ -300,6 +315,7 @@
     }).join('')}</div>`).join('')}`, { cls: 'big', label: 'The Primal' });
   }
   function riteModal() {
+    if (S.phase === 'pattern') return modal('rite', `<h2>Choose a pattern</h2><p>Your Tower shows ${S.pats.length} patterns. Choose the one that rewards you. Then you choose your sacrifices.</p><div class="patpick">${S.pats.map(id => { const x = D.PATTERNS.find(y => y.id === id); return `<button class="btn" data-a="pattern" data-id="${id}">${sign(id)}<b>${x.name}</b><span>${D.describe(x.gain(E.colours(S.P[S.turn])))}</span></button>`; }).join('')}</div><div class="row end">${btn('mapview', 'Look at the map')}</div>`, { lock: 1, label: 'Choose a pattern' });
     const P = S.P[S.turn], left = E.deckSize(P) - U.sac.length;
     if (S.phase === 'rite') modal('rite', `<h2>Ascension Rite</h2><p>Choose tiles to sacrifice. Each gives its Sacrifice effect, then leaves the game forever. The rest are spent, and return to your bag once it is empty. <b>Only a sacrifice opens the Conclave:</b> each one lets you buy 1 tile this turn${P.faction === 'sunspire' ? ', plus 1 extra for Ishara,' : ''} and takes ${C.offering} \u00c6 off the next.</p>
       <div class="cards">${P.tower.map((c, i) => c ? tileHtml(c, { attr: `data-a="sac" data-i="${i}" aria-pressed="${U.sac.includes(i)}"`, cls: 'rite ' + (U.sac.includes(i) ? 'burn' : '') }) : '').join('')}</div>
@@ -358,6 +374,7 @@
       <h3>Hex tiles and the Nexus Tower</h3><p>You start with 12 tiles. The Tower has 3 L1 slots, then 2 L2, then 1 L3 at the top. A slot opens once the two below it are filled.</p><p><b>Every tile has three levels. It fits any open slot, and the slot decides its effect:</b> weakest at L1, strongest at L3. Choose which tile deserves the Apex. You can also channel a tile instead of placing it.</p>
       <p><b>Links:</b> when you place a tile, each tile of the same colour it touches in the Tower gives a bonus. ${Object.keys(D.LINKS).map(k => D.SUITS[k] + ': ' + D.linkText(k, 1).replace(/^\w/, c => c.toLowerCase())).join('. ')}. A link adds to the placed tile only, and channelled tiles make no links.</p>
       <p>When the Tower is full, or every tile you own is in it, the <b>Ascension Rite</b> begins. Sacrifice any of its tiles for their Sacrifice effects. Sacrificed tiles leave the game, and only a sacrifice opens the Conclave: each one lets you buy ${C.buysPerSacrifice} tile that turn and takes ${C.offering} \u00c6 off your next purchase. Tiles you keep or channel are spent. When your bag is empty, all spent tiles go back into it.</p>
+      <h3>Tower Patterns</h3><p>When your Tower is <b>full</b>, its colours may show a pattern. You gain its reward before you sacrifice. If it shows several, you choose one.</p><ul class="patlist">${D.PATTERNS.map(x => `<li>${sign(x.id)} <b>${x.name}.</b> ${x.text}. <b>Reward:</b> ${prizeText(x)}.</li>`).join('')}</ul><p>The list beside your Tower shows which patterns you can still complete with the tiles you own. When you choose a tile, the same signs on a slot show which patterns stay possible there.</p>
       <h3>The Conclave</h3><p>The Conclave is the shared market of hex tiles, shaped like a Tower: 3 Acolyte tiles for 2 or 3 \u00c6, 2 stronger Master tiles for 4 or 5 \u00c6, and 1 Relic, the strongest, for \u00c6 and Sigils. <b>It is closed until you sacrifice</b> in an Ascension Rite. Each tile you sacrifice opens 1 purchase, for that turn only. Buying takes no action. The tile goes to your hand, and from then on it circulates in your bag. A sold tile is replaced at once. Sigils you spend no longer count towards victory.</p>
       <h3>Four actions</h3><ul><li><b>March:</b> move one Group, or part of it: you choose which armies, Hero and Monsters go and which stay. A Monster never stays or marches alone. Entering a rival hex ends the move in battle. Rival Homelands cannot be entered.</li><li><b>Recruit:</b> add armies at your Homeland, 1 \u00c6 each. A hex holds ${C.maxArmies} armies and ${C.maxMonsters} Monsters.</li><li><b>Gather:</b> gain \u00c6 for each Nexus you hold, at least 1. </li><li><b>Espionage:</b> place a Spy on a rival hex, move one of your Spies to another rival hex, or remove an enemy Spy from your own hex.</li></ul>
       <h3>Spies</h3><p>You have ${C.spies}. A Spy on a rival <b>Nexus</b> steals ${C.spySteal} \u00c6 from its holder at the start of each of your turns. A Spy on a rival <b>Group</b> makes that Group roll ${C.spyDice} fewer army die against you, when you attack it and when it attacks you from that hex. One Spy does both on a held Nexus. Only Spies can enter a Homeland. A Spy stays until it is moved or removed, and returns to you when you take its hex.</p>
@@ -407,6 +424,7 @@
       if (e.k === 'play' && auto) toast(`<b>${esc(N.name)}</b> plays ${D.CARDS[e.c].name} (L${E.SLOT_TIER[e.slot] + 1})`, e.p);
       if (e.k === 'summon') toast(`${beastImg(e.id, 'ic', col(e.p))} <b>${D.MONSTERS[e.id].name}</b> joins ${esc(N.name)}`, e.p);
       if (e.k === 'rite' && auto) toast(`<b>${esc(N.name)}</b> performs an Ascension Rite`, e.p);
+      if (e.k === 'pattern') toast(`${sign(e.id)} <b>${esc(N.name)}</b> completes ${D.PATTERNS.find(x => x.id === e.id).name}: ${e.text}`, e.p);
       if (e.k === 'kill') toast(`<b>${esc(N.name)}</b> poisons an army`, e.p);
       if (e.k === 'buy') toast(`<b>${esc(N.name)}</b> buys ${D.CARDS[e.c].name}`, e.p);
     }
@@ -427,7 +445,7 @@
     render();
     if (S.winner >= 0) { save(); await sleep(400); if (id === gameId) resultModal(); }
     else if (human() && !U.curtain && !S.pending.length && !S.retreat) {
-      if (a.t === 'rite') offering = true; if (S.phase === 'rite') riteModal();
+      if (a.t === 'rite') offering = true; if (inRite()) riteModal();
       else if (offering) { offering = false; if (S.market.some(t => !E.canBuy(S, t.u))) marketModal(); }      // after a Rite the Conclave opens
     } else if (a.t === 'rite') offering = human(); else if (a.t === 'end') offering = false;
     return true;
@@ -439,9 +457,9 @@
       while (U.modal && id === gameId) await sleep(200);      // wait while the player reads something
       if (id !== gameId || !S) return;
       const ok = await act(AI.next(S, S.P[E.actor(S)].ai));
-      if (!ok && id === gameId && S.winner < 0) await act(S.retreat ? { t: 'retreat', hex: S.P[S.retreat.p].home } : S.pending.length ? { t: 'skip' } : S.phase === 'rite' ? { t: 'rite', sac: [] } : { t: 'end' });
+      if (!ok && id === gameId && S.winner < 0) await act(S.retreat ? { t: 'retreat', hex: S.P[S.retreat.p].home } : S.pending.length ? { t: 'skip' } : S.phase === 'pattern' ? { t: 'pattern', id: S.pats[0] } : S.phase === 'rite' ? { t: 'rite', sac: [] } : { t: 'end' });
     }
-    if (id === gameId && S && human() && !U.curtain && S.phase === 'rite' && !S.pending.length) riteModal();
+    if (id === gameId && S && human() && !U.curtain && inRite() && !S.pending.length) riteModal();
   }
   async function doAct(a) { const id = gameId, ok = await act(a); if (id === gameId && ok) loop(); }
 
@@ -472,7 +490,7 @@
   }
 
   const jump = q => { if (innerWidth <= 1080) $(q).scrollIntoView({ block: 'start', behavior: calm ? 'auto' : 'smooth' }); };   // small screens stack the panels
-  const locked = { card: 1, slot: 1, channel: 1, end: 1, undo: 1, skip: 1, attack: 1, summon: 1, sac: 1, riteok: 1, buy: 1, spyway: 1, cancel: 1, inc: 1, dec: 1, hero: 1, beast: 1, riteopen: 1, take: 1, takeall: 1, gohome: 1 };
+  const locked = { card: 1, slot: 1, channel: 1, end: 1, undo: 1, skip: 1, attack: 1, summon: 1, sac: 1, riteok: 1, pattern: 1, buy: 1, spyway: 1, cancel: 1, inc: 1, dec: 1, hero: 1, beast: 1, riteopen: 1, take: 1, takeall: 1, gohome: 1 };
   function click(b) {
     const a = b.dataset.a, d = b.dataset;
     if (locked[a] && (!human() || U.busy || U.curtain)) return;
@@ -497,7 +515,7 @@
       case 'mon': return primalModal();
       case 'result': return resultModal();
       case 'speed': store.set('sephturica.speed', ({ 1: 2, 2: 0.6, 0.6: 1 })[speed()]); return render();
-      case 'close': { const was = U && U.modal; closeModal(); if (was && S && human() && !U.curtain && !U.busy && !S.pending.length && S.phase === 'rite') riteModal(); return; }
+      case 'close': { const was = U && U.modal; closeModal(); if (was && S && human() && !U.curtain && !U.busy && !S.pending.length && inRite()) riteModal(); return; }
       case 'mapview': return closeModal();
       case 'market': return marketModal();
       case 'buy': closeModal(); return doAct({ t: 'buy', u: +d.u });
@@ -521,6 +539,7 @@
       case 'beast': { const id = +d.id; U.f.m = U.f.m.includes(id) ? U.f.m.filter(x => x !== id) : U.f.m.concat(id); return refit(); }
       case 'summon': closeModal(); jump('#map'); U.summon = +d.id; U.card = 0; return render();
       case 'sac': { const i = +d.i; U.sac = U.sac.includes(i) ? U.sac.filter(x => x !== i) : U.sac.concat(i); return riteModal(); }
+      case 'pattern': closeModal(); return doAct({ t: 'pattern', id: d.id });
       case 'riteok': { const sac = U.sac; closeModal(); return doAct({ t: 'rite', sac }); }
     }
   }

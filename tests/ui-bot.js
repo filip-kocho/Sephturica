@@ -31,6 +31,7 @@ window.uiBot = async function (o) {
       else if (a.t === 'spy') { click(`[data-a=spyway][data-k=${a.op}]`); if (a.op === 'move') hex(a.from); hex(a.to); }
       else if (a.t === 'kill') hex(a.hex);
       else if (a.t === 'summon') { click('[data-a=primal]'); click(`.box [data-a=summon][data-id="${a.id}"]`); hex(a.hex); }
+      else if (a.t === 'pattern') click(`.box [data-a=pattern][data-id="${a.id}"]`);
       else if (a.t === 'rite') { a.sac.forEach(i => click(`[data-a=sac][data-i="${i}"]`)); click('[data-a=riteok]'); }
       else if (a.t === 'skip') click('[data-a=skip]');
       else if (a.t === 'end') { click('[data-a=end]'); if (D.U.warn) click('[data-a=end]'); }
