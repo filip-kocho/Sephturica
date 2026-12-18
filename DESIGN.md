@@ -239,7 +239,7 @@ Things to watch with real players:
 
 ## Files
 - `js/data.js` content and numbers · `js/engine.js` rules · `js/ai.js` computer players · `js/art.js` drawings · `js/ui.js` interface
-- `js/board3d.js` 3D renderer · `js/dice3d.js` 3D dice · `js/models3d.js` finished models (generated, do not edit)
+- `js/board3d.js` 3D renderer · `js/dice3d.js` 3D dice · `js/models/` finished models (generated, do not edit) · `js/unpack.js` model format · `js/boot.js` loading screen
 - `tools/figures.js` describes every figure in code. After a change run `node tools/sculpt.js` to rebuild the models
 - `tests/sim.js` self-play and rule checks: `node tests/sim.js 100 0 2` (games, Sigil target, players)
 - `tests/balance.js` pools games over several processes and compares settings: `node tests/balance.js 200 '{"nexusDefense":1}'`

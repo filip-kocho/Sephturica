@@ -7,16 +7,22 @@
 <link rel="stylesheet" href="css/style.css">
 </head>
 <body>
-<div id="app"></div>
+<div id="app">
+  <div id="load">
+    <h1>Sephturica</h1>
+    <h2>Thrones of the Seven Nexuses</h2>
+    <div class="track" role="progressbar" aria-label="Loading the game" aria-valuemin="0" aria-valuemax="100" aria-valuenow="0"><i></i></div>
+    <p role="status">Loading the figures…</p>
+    <noscript>Sephturica needs JavaScript. Please turn it on and reload the page.</noscript>
+  </div>
+</div>
 <div id="modal"></div>
 <div id="toasts" aria-live="polite"></div>
 <script src="js/data.js"></script>
 <script src="js/engine.js"></script>
 <script src="js/ai.js"></script>
 <script src="js/art.js"></script>
-<script src="js/models3d.js"></script>
-<script src="js/board3d.js"></script>
-<script src="js/dice3d.js"></script>
-<script src="js/ui.js"></script>
+<script src="js/unpack.js"></script>
+<script src="js/boot.js"></script>
 </body>
 </html>

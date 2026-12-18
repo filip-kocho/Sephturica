@@ -1,7 +1,7 @@
-/* Turns the soft-shape figures of tools/figures.js into meshes and bakes them into js/models3d.js.
+/* Turns the soft-shape figures of tools/figures.js into meshes and bakes them into js/models/*.js.
    node tools/sculpt.js            bake everything (uses several processes) */
 const fs = require('fs'), path = require('path'), zlib = require('zlib'), os = require('os'), { spawn } = require('child_process');
-const H = require('./figures.js');
+const H = require('./figures.js'), U = require('../js/unpack.js'), PARTS = U.MODEL_PARTS;
 const cl = (v, a, b) => (v < a ? a : v > b ? b : v);
 
 const RES = n => (/^hero/.test(n) ? 84 : /^m\d/.test(n) ? 78 : /^army/.test(n) ? 62 : /^t_/.test(n) ? 46 : /castle/.test(n) ? 104 : /^nexus/.test(n) ? 52 : /peak|volcano/.test(n) ? 24 : 17);
@@ -50,7 +50,31 @@ function bake(name) {
     buf[o + 6] = Math.round(cl(1 - ao * .24, .15, 1) * 255); buf[o + 7] = Math.round(c[4] * 255); buf[o + 11] = Math.round(c[5] * 127); buf[o + 15] = Math.round(c[3] * 255);
   });
   I.forEach((q, i) => buf.writeUInt16LE(q, nv * 16 + i * 2));
-  return { v: nv, i: I.length, b: stand && stand.base.map(q => +q.toFixed(3)), lo: mn.map(q => +q.toFixed(4)), hi: mx.map(q => +q.toFixed(4)), d: zlib.gzipSync(buf, { level: 9 }).toString('base64') };
+  const m = { v: nv, i: I.length, b: stand && stand.base.map(q => +q.toFixed(3)), lo: mn.map(q => +q.toFixed(4)), hi: mx.map(q => +q.toFixed(4)), n: N, g: lo.map(q => +q.toFixed(6)), h: +h.toFixed(8) };
+  const packed = pack(buf, m, Uint8Array.from(F, v => (v < 0 ? 1 : 0)), V); check(buf, U.unpack(packed, m), m, name);
+  m.d = zlib.gzipSync(packed, { level: 9 }).toString('base64'); return m;
+}
+
+// see js/unpack.js for the format
+function pack(buf, m, sg, V) {
+  const N = m.n, sx = N[0], sz = sx * N[1], { at, nb } = U.gridCells(sg, N), nv = m.v, out = [], bits = Buffer.alloc((sg.length >> 3) + 1);
+  for (let i = 0; i < sg.length; i++) if (sg[i] ^ U.signGuess(sg, i, sx, sz)) bits[i >> 3] |= 1 << (i & 7);
+  out.push(bits);
+  for (let q = 0; q < 3; q++) out.push(Buffer.from(V.map((v, i) => cl(Math.floor(((v[q] - m.g[q]) / m.h - at[i * 3 + q]) * U.POS), 0, U.POS - 1))));
+  const plane = v => out.push(Buffer.from(v.map((c, i) => (c - U.guess(v, nb, i)) & 255)));
+  const fold = V.map((_, i) => { const a = [0, 1, 2].map(j => buf.readInt8(i * 16 + 8 + j)), l = Math.abs(a[0]) + Math.abs(a[1]) + Math.abs(a[2]) || 1; let x = a[0] / l, z = a[2] / l; if (a[1] < 0) { const t = (1 - Math.abs(z)) * (x < 0 ? -1 : 1); z = (1 - Math.abs(x)) * (z < 0 ? -1 : 1); x = t; } return [Math.round(x * 127) + 127, Math.round(z * 127) + 127]; });
+  plane(fold.map(f => f[0])); plane(fold.map(f => f[1]));
+  for (const o of U.PLAIN) plane(Array.from({ length: nv }, (_, i) => buf[i * 16 + o]));
+  return Buffer.concat(out);
+}
+// every packed figure must come back as it was sculpted
+function check(a, out, m, name) {
+  const b = Buffer.from(out); if (a.length !== b.length || !a.subarray(m.v * 16).equals(b.subarray(m.v * 16))) throw Error(name + ': triangles differ');
+  for (let i = 0; i < m.v; i++) {
+    const o = i * 16; for (const q of U.PLAIN) if (a[o + q] !== b[o + q]) throw Error(name + ': colours differ');
+    for (let j = 0; j < 3; j++) if (Math.abs(a.readUInt16LE(o + j * 2) - b.readUInt16LE(o + j * 2)) / 65535 * (m.hi[j] - m.lo[j]) > m.h / U.POS * .5 + 2e-4) throw Error(name + ': shape differs');
+    let d = 0, l = 0, k = 0; for (let j = 8; j < 11; j++) { const x = a.readInt8(o + j), y = b.readInt8(o + j); d += x * y; l += x * x; k += y * y; } if (l && d / Math.sqrt(l * k) < .9995) throw Error(name + ': normals differ');
+  }
 }
 
 if (process.argv[2]) process.stdout.write(JSON.stringify(bake(process.argv[2])));
@@ -59,9 +83,12 @@ else {
   const go = () => { const n = q.shift(); if (!n) return Promise.resolve(); return new Promise(res => {
     const c = spawn(process.execPath, [__filename, n]); let o = '', e = ''; c.stdout.on('data', d => { o += d; }); c.stderr.on('data', d => { e += d; });
     c.on('close', k => { if (k) { fail++; console.log(n, e.slice(0, 600)); } else out[n] = JSON.parse(o); res(go()); }); }); };
-  Promise.all(Array.from({ length: Math.max(1, Math.min(14, os.cpus().length - 3)) }, go)).then(() => {
-    const f = path.join(__dirname, '../js/models3d.js');
-    fs.writeFileSync(f, '/* Baked by tools/sculpt.js. Do not edit by hand. */\nSEPH.meshes = {\n' + names.filter(n => out[n]).map(n => JSON.stringify(n) + ':' + JSON.stringify(out[n])).join(',\n') + '\n};\n');
-    console.log(names.length - fail, 'models,', Math.round(fs.statSync(f).size / 1024), 'KB,', Object.values(out).reduce((t, m) => t + m.i / 3, 0), 'triangles'); process.exit(fail ? 1 : 0);
+  Promise.all(Array.from({ length: Math.max(1, Math.min(10, os.cpus().length - 3)) }, go)).then(() => {
+    if (fail) { console.log(fail, 'failed, nothing written'); process.exit(1); }
+    // parts of about equal size, so the loading bar moves evenly
+    const dir = path.join(__dirname, '../js/models'), part = Array.from({ length: PARTS }, () => ({ s: 0, t: [] })); fs.mkdirSync(dir, { recursive: true });
+    for (const n of names.slice().sort((a, b) => out[b].d.length - out[a].d.length)) { const p = part.reduce((a, b) => (b.s < a.s ? b : a)); p.s += out[n].d.length; p.t.push(JSON.stringify(n) + ':' + JSON.stringify(out[n])); }
+    part.forEach((p, i) => fs.writeFileSync(path.join(dir, i + 1 + '.js'), '/* Baked by tools/sculpt.js. Do not edit by hand. */\nObject.assign(SEPH.meshes = SEPH.meshes || {}, {\n' + p.t.join(',\n') + '\n});\n'));
+    console.log(names.length, 'models,', Math.round(part.reduce((t, p) => t + p.s, 0) / 1024), 'KB,', Object.values(out).reduce((t, m) => t + m.i / 3, 0), 'triangles'); process.exit(fail ? 1 : 0);
   });
 }

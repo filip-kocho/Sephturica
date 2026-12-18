@@ -18,7 +18,7 @@
   const load = () => loaded || (loaded = Promise.all(Object.keys(RAW).map(async n => {
     const s = atob(RAW[n].d), b = new Uint8Array(s.length); for (let i = 0; i < b.length; i++) b[i] = s.charCodeAt(i);
     const buf = await new Response(new Blob([b]).stream().pipeThrough(new DecompressionStream('gzip'))).arrayBuffer();
-    MODELS[n] = { buf, v: RAW[n].v, i: RAW[n].i, lo: RAW[n].lo, hi: RAW[n].hi }; RAW[n].d = null;
+    MODELS[n] = { buf: root.SEPH.unpack(new Uint8Array(buf), RAW[n]), v: RAW[n].v, i: RAW[n].i, lo: RAW[n].lo, hi: RAW[n].hi }; RAW[n].d = null;
   })));
 
   /* ---------- matrices (column major) ---------- */

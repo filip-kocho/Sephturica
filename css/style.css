@@ -2,6 +2,8 @@
   --march:#d8573f;--recruit:#4f9fd8;--gather:#a56bff;--spy:#43b08f;--display:"Palatino Linotype",Palatino,"Book Antiqua",Georgia,serif;--body:"Segoe UI",system-ui,-apple-system,Roboto,sans-serif}
 *{box-sizing:border-box;scrollbar-width:thin;scrollbar-color:#5a447a transparent}html,body{margin:0;height:100%}
 body{background:radial-gradient(ellipse at 50% 20%,#2a1848 0,#120c1c 55%,#0b0812 100%) fixed;color:var(--ink);font:14px/1.45 var(--body)}
+#load{min-height:100vh;display:flex;flex-direction:column;align-items:center;justify-content:center;gap:10px;padding:24px;text-align:center}#load h1{margin:0;font-size:clamp(34px,7vw,60px);color:var(--gold2)}#load h2{color:var(--gold)}#load p{margin:0;color:var(--dim)}
+#load .track{width:min(340px,80vw);height:8px;margin-top:18px;border-radius:4px;background:var(--panel2);border:1px solid var(--line);overflow:hidden}#load .track i{display:block;height:100%;width:4%;background:var(--gold);transition:width .4s}
 h1,h2,h3,.brand,.verdict,.total{font-family:var(--display)}h2{margin:0 0 4px;font-size:18px;color:var(--gold2);font-weight:600}h3{margin:14px 0 6px;font-size:15px;color:var(--gold)}
 button{font:inherit;color:inherit;cursor:pointer}button:disabled{cursor:not-allowed}
 :focus-visible{outline:2px solid var(--gold2);outline-offset:2px}
