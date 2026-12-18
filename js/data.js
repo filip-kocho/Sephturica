@@ -10,11 +10,13 @@
     marketCopies: { 1: 2, 2: 2, 3: 1 },   // of each Conclave design, by rank
     marketRows: { 1: 3, 2: 2, 3: 1 },     // the Conclave is shaped like the Tower: 3 Acolyte, 2 Master, 1 Relic
     buysPerSacrifice: 1,     // Conclave purchases each sacrificed tile opens, for that turn only
+    riteMinimum: 1,          // tiles you must sacrifice in every Rite
+    renewal: 2,              // basic tiles you gain at the end of a Rite turn, while you own fewer than 6
     offering: 1,             // Aether off your next tile for each tile sacrificed in a Rite
     startAether: 3,
     seatAether: { 2: [0, 1], 3: [0, 1, 0], 4: [0, 1, 2, 0] },   // extra starting Aether by turn order
     startArmies: 0,          // the game starts with a lone Hero on the Nexus you choose
-    factionAether: {},       // extra or missing starting Aether by faction
+    factionAether: { covenant: 2 },       // extra or missing starting Aether by faction
     neutralCentre: 1,        // 1 = nobody may settle on the central Nexus
     maxArmies: 5,
     maxMonsters: 2,          // per group
@@ -52,7 +54,7 @@
   // strength and die belong to the Hero: the die is rolled whenever the Hero fights. short = the line on the player board
   const FACTIONS = {
     covenant: { name: 'Umbral Covenant', hero: 'Nyxara', title: 'the Veilweaver', color: '#a56bff', dark: '#3d1d73',
-      power: 'Whisper Network', text: 'Espionage costs you 1 \u00c6 less, and each Spy action gains you 1 \u00c6. Your Spies steal \u00c6 from any rival hex, not only Nexuses. You gain +2 Strength against a Group you spy on.',
+      power: 'Whisper Network', text: 'Espionage costs you 1 \u00c6 less, and each Spy action gains you 1 \u00c6. Your Spies steal \u00c6 from any rival hex, not only Nexuses. You gain +2 Strength against a Group you spy on. You start with 2 extra \u00c6.',
       strength: 2, die: [1, 1, 2, 'D', 'HD', 'HD'], short: 'Spies steal from any hex, +2 Strength against Groups you spy on, each Spy action +1 \u00c6' },
     pact: { name: 'Verdant Pact', hero: 'Thorne', title: 'the Rootwarden', color: '#58c46a', dark: '#17492a',
       power: 'Living March', text: 'Whenever you recruit, you may also place armies on your Hero\u2019s hex.',
@@ -67,8 +69,8 @@
       power: 'Golden Tongue', text: 'Whenever you sacrifice tiles in a Rite, you may buy 1 extra tile from the Conclave that turn.',
       strength: 2, die: [1, 1, 2, 2, 2, 'HD'], short: '1 extra Conclave purchase when you sacrifice' },
     mirekin: { name: 'Mirekin', hero: 'Morgha', title: 'the Beastcaller', color: '#2fc9b8', dark: '#0b4a45',
-      power: 'Beastbond', text: 'Monsters cost you 1 \u00c6 less. Each Monster that fights beside your Hero gives +1 Strength.',
-      strength: 2, die: [0, 1, 1, 2, 'D', 'DD'], short: 'Monsters cost 1 \u00c6 less, +1 Strength each beside the Hero' },
+      power: 'Beastbond', text: 'Monsters cost you 1 \u00c6 less. Each Monster that fights beside your Hero gives +1 Strength. Your Hero has Strength 3.',
+      strength: 3, die: [0, 1, 1, 2, 'D', 'DD'], short: 'Monsters cost 1 \u00c6 less, +1 Strength each beside the Hero' },
     cradle: { name: 'Cradle Guard', hero: 'Brannoc', title: 'the Stonefather', color: '#ee5d86', dark: '#641c36',
       power: 'Bulwark', text: 'Your Groups have +1 Strength while defending, and lose 1 fewer army there.',
       strength: 2, die: [0, 1, 2, 2, 2, 'HD'], short: 'Defending: +1 Strength and lose 1 fewer army' },

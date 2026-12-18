@@ -16,7 +16,7 @@ function check(s, last) {
   s.P.forEach(P => P.track.forEach(t => { if (t.at < 0 || t.at > 4) bad('track position ' + t.at); if (s.hex.filter(h => h.m.includes(t.m)).length + (s.retreat && s.retreat.f.m.includes(t.m) ? 1 : 0) !== 1) bad('track monster missing'); }));
   s.P.forEach((P, p) => {
     if (s.hex.filter(h => h.o === p && h.h).length + (s.retreat && s.retreat.p === p && s.retreat.f.h ? 1 : 0) !== (P.home < 0 ? 0 : 1)) bad('hero count'); if (P.sig < 0) bad('negative sigils'); if (P.ae < 0) bad('negative aether');
-    if (P.spies + E.spiesOut(s, p) !== 3) bad('spies');
+    if (P.spies + E.spiesOut(s, p) !== 3) bad('spies'); if (P.gone < P.stats.rites - (s.turn === p && /^(rite|pattern|patternFx)$/.test(s.phase) ? 1 : 0)) bad('Rite without a sacrifice');
   });
   if (s.phase === 'pattern' && (s.pats.length < 2 || s.pending.length)) bad('pattern choice');
   const cards = s.market.length + s.decks[1].length + s.decks[2].length + s.decks[3].length + s.P.reduce((t, P) => t + E.deckSize(P) + P.gone, 0), extra = s.P.length * 12 + Object.values(D.CARDS).reduce((t, K) => t + (K.rank ? D.CONFIG.marketCopies[K.rank] : 0), 0);
@@ -25,7 +25,7 @@ function check(s, last) {
 if (process.env.OV) Object.assign(D.CONFIG, JSON.parse(process.env.OV));
 let bad = 0;
 for (const n of process.argv[4] ? [+process.argv[4]] : [2, 3, 4]) {
-  const win = {}, seen = {}, seat = [0, 0, 0, 0], why = {}, rounds = []; let battles = 0, summons = 0, rites = 0, atk = 0, capped = 0; const acts = {}, t0 = Date.now();
+  const win = {}, seen = {}, seat = [0, 0, 0, 0], why = {}, rounds = [], sizes = []; let battles = 0, summons = 0, rites = 0, atk = 0, capped = 0; const acts = {}, t0 = Date.now();
   for (let k = 0; k < N; k++) {
     const fs = F.slice(); for (let i = F.length - 1; i > 0; i--) { const j = Math.floor(Math.random() * (i + 1)); [fs[i], fs[j]] = [fs[j], fs[i]]; }
     const s = E.newGame({ seed: Math.random() * 1e9, target, players: fs.slice(0, n).map(f => ({ faction: f, name: f })) });
@@ -39,13 +39,14 @@ for (const n of process.argv[4] ? [+process.argv[4]] : [2, 3, 4]) {
       }
     } catch (e) { bad++; console.log(e.stack.split('\n').slice(0, 4).join('\n')); continue; }
     if (s.winner < 0) { capped++; continue; }
-    const W = s.P[s.winner]; win[W.faction] = (win[W.faction] || 0) + 1; seat[s.winner]++; why[s.why] = (why[s.why] || 0) + 1; rounds.push(s.round);
+    s.P.forEach(P => sizes.push(E.deckSize(P))); const W = s.P[s.winner]; win[W.faction] = (win[W.faction] || 0) + 1; seat[s.winner]++; why[s.why] = (why[s.why] || 0) + 1; rounds.push(s.round);
     s.P.forEach(P => { summons += P.stats.summons; rites += P.stats.rites; });
   }
   if (process.env.RAW) { console.log('RAW' + JSON.stringify({ n, win, seen, seat, why, rounds, battles, atk, capped })); continue; }
   rounds.sort((a, b) => a - b);
   console.log(`\n${n} players: rounds min ${rounds[0]} median ${rounds[rounds.length >> 1]} max ${rounds[rounds.length - 1]}, capped ${capped}, by`, why);
   console.log('  win rate by faction', F.map(f => f + ' ' + Math.round(100 * (win[f] || 0) / (seen[f] || 1)) + '%').join(', '), '| by seat', seat.slice(0, n).join('/'));
+  sizes.sort((a, b) => a - b); console.log(`  tiles owned at the end: lowest ${sizes[0]}, median ${sizes[sizes.length >> 1]}, under 6: ${Math.round(100 * sizes.filter(x => x < 6).length / sizes.length)}%`);
   console.log('  patterns per game: ' + D.PATTERNS.map(x => x.name + ' ' + ((acts[x.id] || 0) / N).toFixed(1)).join(', '));
   console.log(`  per game: ${(battles / N).toFixed(1)} battles (attacker wins ${Math.round(100 * atk / battles)}%), ${(summons / N).toFixed(1)} summons, ${(rites / N).toFixed(1)} rites, tiles played/channelled ${(acts.play / N).toFixed(0)}/${((acts.channel || 0) / N).toFixed(0)}, links ${((acts.link || 0) / N).toFixed(1)}, bought ${['buy1', 'buy2', 'buy3'].map(k => ((acts[k] || 0) / N).toFixed(1)).join('/')}, spy actions ${((acts.spy || 0) / N).toFixed(1)}, stolen by Spies ${((acts.siphon || 0) / N).toFixed(1)}; draws ${((acts.tie || 0) / N).toFixed(1)}, armies killed ${((acts.dead || 0) / N).toFixed(1)}, retreats one hex/home ${((acts.toHex || 0) / N).toFixed(1)}/${((acts.toHome || 0) / N).toFixed(1)}; ${((Date.now() - t0) / N / 1000).toFixed(1)}s`);
 }

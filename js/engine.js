@@ -359,7 +359,7 @@
   function beginTurn(s) {
     const P = s.P[s.turn];
     if (nexuses(s, s.turn) >= s.throne) { s.winner = s.turn; s.why = 'nexus'; s.phase = 'over'; log(s, s.turn, 'holds the Thrones', 'sigil'); return; }
-    Object.assign(s, { phase: 'main', pending: [], plays: C.playsPerTurn, summoned: false, pactN: 0, pactAny: 0, buys: 0 });
+    Object.assign(s, { phase: 'main', pending: [], plays: C.playsPerTurn, summoned: false, pactN: 0, pactAny: 0, buys: 0, rited: 0 });
     P.ward = 0;
     let got = 0;                       // Spies on rival Nexuses steal at the start of your turn
     s.hex.forEach((h, i) => { if (h.o >= 0 && h.o !== s.turn && h.s.includes(s.turn) && (HEX[i].nexus || P.faction === 'covenant')) { const t = Math.min(C.spySteal, s.P[h.o].ae); s.P[h.o].ae -= t; got += t; } });
@@ -416,6 +416,15 @@
       s.pats = patterns(colours(P)).map(x => x.id);
       if (s.pats.length === 1) { claim(s, s.pats[0]); flow(s); } else if (s.pats.length) s.phase = 'pattern';      // several: the player chooses one
     }
+  }
+  // Renewal: whoever can no longer fill a Tower gains basic tiles of the colours they own fewest of
+  function renew(s, p) {
+    const P = s.P[p], got = [];
+    while (got.length < C.renewal && deckSize(P) < 6) {
+      const n = { march: 0, recruit: 0, gather: 0, spy: 0 }; owned(P).concat(P.tower.filter(Boolean)).forEach(c => { n[suitOf(c)]++; });
+      const c = Object.keys(n).sort((a, b) => n[a] - n[b])[0]; P.spent.push({ u: s.uid++, c }); got.push(D.CARDS[c].name);
+    }
+    if (got.length) { log(s, p, 'is renewed: gains ' + got.join(' and '), 'rite'); s.ev.push({ k: 'renew', p, text: got.join(' and ') }); }
   }
   function claim(s, id) {
     const p = s.turn, c = colours(s.P[p]), X = D.PATTERNS.find(x => x.id === id), fx = X.gain(c).map(x => Object.assign({}, x));
@@ -528,13 +537,14 @@
       }
       case 'rite': {
         if (s.phase !== 'rite') return 'No Rite in progress';
+        if (P.tower.filter((c, i) => c && a.sac.includes(i)).length < C.riteMinimum) return 'You must sacrifice at least 1 tile';
         const fx = [];
         P.tower.forEach((c, i) => {
           if (!c) return;
           if (a.sac.includes(i)) { fx.push(...D.CARDS[c.c].sac.map(x => Object.assign({}, x))); P.gone++; log(s, p, 'sacrifices ' + D.CARDS[c.c].name, 'rite'); }
           else P.spent.push(c);
         });
-        P.tower = [null, null, null, null, null, null]; s.phase = 'riteFx'; s.pending = fx;
+        P.tower = [null, null, null, null, null, null]; s.phase = 'riteFx'; s.pending = fx; s.rited = 1;
         if (a.sac.length) { s.buys = buys(s) + a.sac.length * C.buysPerSacrifice + (P.faction === 'sunspire' ? 1 : 0); P.deal = (P.deal || 0) + a.sac.length * C.offering; } break;
       }
       case 'buy': {
@@ -545,6 +555,7 @@
       }
       case 'end': {
         if (s.phase !== 'main' || step) return 'Finish the current action first';
+        if (s.rited) renew(s, p);
         P.track.map(t => t.m).forEach(id => stepMonster(s, id, 1));
         s.turn = (s.turn + 1) % s.n; if (!s.turn) s.round++;
         beginTurn(s); return '';

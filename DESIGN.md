@@ -4,6 +4,11 @@ Your rulebook (`SEPHTURICA.docx`) is the source. This file lists every rule I ch
 
 **To play:** open `index.html` in a browser. No installation or internet is needed.
 
+## Version 14: every Rite demands a sacrifice
+- **You must sacrifice at least 1 tile in every Ascension Rite.** You may still sacrifice more. Since a sacrifice opens the Conclave, every Rite now opens it.
+- **Renewal (my addition):** if you own fewer than 6 tiles at the end of a turn with a Rite, you gain up to 2 basic tiles, never going past 6. They have the colours you own fewest of. Without this rule, 17–47% of players ended test games with fewer than 6 tiles, some with 1, and could never fill a Tower again. With it, 0–9% did, and the smallest bag was 3 tiles.
+- **Morgha:** Hero Strength 3 instead of 2. **Nyxara:** starts with 2 extra Æ. Both were weak with 4 players.
+
 ## Version 13: Tower Patterns
 When a full Tower begins its Ascension Rite, its colours may show a pattern. You gain the reward before you sacrifice. If it shows several patterns, you choose one. A Rite that starts because you own too few tiles to fill the Tower gives no pattern.
 
@@ -90,12 +95,12 @@ What I added to make it work:
 
 | Hero | Strength | Die | Ability | Signature hexes |
 |---|---|---|---|---|
-| Nyxara, Umbral Covenant | 2 | 2 × +1, +2, 2 × +1 and Kill 1, Kill 1 | Espionage costs you 1 Æ less, and each Spy action gains you 1 Æ. Your Spies steal Æ from any rival hex, not only Nexuses. You gain +2 Strength against a Group you spy on. | Veilwalk, Night Tithe |
+| Nyxara, Umbral Covenant | 2 | 2 × +1, +2, 2 × +1 and Kill 1, Kill 1 | Espionage costs you 1 Æ less, and each Spy action gains you 1 Æ. Your Spies steal Æ from any rival hex, not only Nexuses. You gain +2 Strength against a Group you spy on. You start with 2 extra Æ. | Veilwalk, Night Tithe |
 | Thorne, Verdant Pact | 2 | 2 × Miss, 2 × +1, 2 × +2 | Whenever you recruit, you may also place armies on your Hero’s hex. | Rootpath, Grove Call |
 | Kael Vorn, Frostborn Legion | 3 | 4 × +1, +2, Kill 1 | Your Hero has Strength 3 instead of 2. | Iron Vanguard, Winter Levy |
 | Sera Ashwind, Emberborn | 1 | 2 × Miss, +1, +2, +1 and Kill 1, Kill 2 | A Group that includes your Hero marches 1 extra hex. If that extra hex starts a battle, the Group has −2 Strength. | Wildfire Charge, Stoke the Flames |
 | Ishara, Sunspire Court | 2 | 2 × +1, 3 × +2, +1 and Kill 1 | Whenever you sacrifice tiles in a Rite, you may buy 1 extra tile from the Conclave that turn. | Sun Caravan, Mirage Step |
-| Morgha, Mirekin | 2 | Miss, 2 × +1, +2, Kill 1, Kill 2 | Monsters cost you 1 Æ less. Each Monster that fights beside your Hero gives +1 Strength. | Beast Rite, Poison Fen |
+| Morgha, Mirekin | 3 | Miss, 2 × +1, +2, Kill 1, Kill 2 | Monsters cost you 1 Æ less. Each Monster that fights beside your Hero gives +1 Strength. Your Hero has Strength 3. | Beast Rite, Poison Fen |
 | Brannoc, Cradle Guard | 2 | Miss, +1, 3 × +2, +1 and Kill 1 | Your Groups have +1 Strength while defending, and lose 1 fewer army there. | Shieldwall, Deep Forges |
 
 **Map:** see Version 11.
@@ -261,41 +266,41 @@ What I decided to make that work:
 - **24 Conclave designs** on top of the four basic actions: 18 with two copies each, and six Relics with one. Fourteen signature hexes, two per Hero, never appear in the Conclave.
 
 ## Balance
-Measured for Version 13.1 with the computer playing itself on Standard length, 210 fresh games per player count. These are computer results, not proof of how people will play.
+Measured for Version 14 with the computer playing itself on Standard length, 210 fresh games per player count. These are computer results, not proof of how people will play.
 
 | Win rate | 2 players | 3 players | 4 players |
 |---|---|---|---|
 | Even | 50% | 33% | 25% |
-| Nyxara | 56% | 26% | 16% |
-| Thorne | 56% | 38% | 22% |
-| Kael Vorn | 51% | 34% | 31% |
-| Sera Ashwind | 53% | 46% | 32% |
-| Ishara | 46% | 41% | 36% |
-| Morgha | 36% | 29% | 18% |
-| Brannoc | 51% | 22% | 21% |
-| Median rounds | 18 | 17 | 16 |
-| Won by holding Nexuses | 3% | 2% | 9% |
+| Nyxara | 55% | 27% | 14% |
+| Thorne | 53% | 31% | 25% |
+| Kael Vorn | 43% | 38% | 26% |
+| Sera Ashwind | 59% | 35% | 28% |
+| Ishara | 56% | 36% | 30% |
+| Morgha | 46% | 41% | 28% |
+| Brannoc | 40% | 26% | 24% |
+| Median rounds | 19 | 17 | 16 |
+| Won by holding Nexuses | 3% | 1% | 5% |
 
-Patterns completed per game, all players together (20 more games per player count):
+Patterns completed per game, all players together (16 more games per player count):
 
 | Pattern | 2 players | 3 players | 4 players |
 |---|---|---|---|
-| Council | 4.8 | 6.4 | 6.8 |
-| Three Pairs | 1.4 | 2.7 | 2.4 |
-| Mirror | 0.6 | 0.9 | 1.3 |
-| Crown | 1.4 | 1.4 | 3.3 |
+| Council | 3.8 | 7.0 | 7.4 |
+| Three Pairs | 1.9 | 1.8 | 2.9 |
+| Mirror | 0.4 | 1.1 | 1.3 |
+| Crown | 1.2 | 1.8 | 2.0 |
 | Dominion | 0.1 | 0.6 | 0.6 |
 
 Things to watch with real players:
 - Each Hero played only part of these games, so a gap of about 8 to 13 points can still be chance.
-- Sera came down from 61%, 53% and 35% to 53%, 46% and 32%. She is still high with 3 players.
-- Ishara won 33% and 36% of 4-player games in the last two tests, after 23% in the one before. Test her again before changing her.
-- Morgha (18–19%) and Nyxara (11–20%) have stayed low with 4 players in every recent test. They are the next Heroes to help.
-- Council still makes up about half of all patterns, now with a smaller reward.
+- With 4 players, every Hero except Nyxara is now between 24% and 30%.
+- Nyxara is still weak with 4 players (14%). The 2 extra Æ did not fix it. With 2 players she is fine (55%), so she needs something that grows with the number of rivals.
+- Morgha rose from 18% to 28% with 4 players, and from 29% to 41% with 3.
+- Council still makes up about half of all patterns.
 - The attacker wins 80–82% of battles, up from 75–77% in Version 10.
 - Almost every win comes from Sigils, not Nexuses.
 - In an earlier test, 1 of 630 games had no winner after 60 rounds. A rare stalemate is possible.
-- Win rate by seat: 50/50 with 2 players, 47/26/28 with 3, 24/30/25/21 with 4. The first seat was high with 3 players here (36% and 39% in the two tests before).
+- Win rate by seat: 50/50 with 2 players, 40/28/33 with 3, 29/23/24/23 with 4. The first seat has been above even with 3 players in the last five tests (36–47%), so it probably has a small edge.
 
 ## Files
 - Before publishing an update, raise every `v=` number in `index.html` by one. Otherwise returning visitors can get a mix of old and new files for 10 minutes

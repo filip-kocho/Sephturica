@@ -129,6 +129,7 @@
       if (w <= -99) continue; const k = gain.findIndex(g => g[0] > 0.6 && g[1] <= purse), g = k < 0 ? 0 : gain[k][0];
       if (w > 50 || (w > 0 && size > 7) || (g && w + g > 0)) { sac.push(i); if (g) { purse -= gain[k][1]; gain.splice(k, 1); } else size--; }
     }
+    if (!sac.length) sac.push(order[0][1]);      // every Rite demands a sacrifice: give up the least useful tile
     return { t: 'rite', sac };
   }
   // Conclave: is a tile worth its price? Sigils are also victory points, so a Relic must come early
