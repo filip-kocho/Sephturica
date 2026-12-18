@@ -4,6 +4,16 @@ Your rulebook (`SEPHTURICA.docx`) is the source. This file lists every rule I ch
 
 **To play:** open `index.html` in a browser. No installation or internet is needed.
 
+## Version 12: sacrifice opens the Conclave
+Your two changes:
+- **The Nexus Tower is in the player area,** beside the hand. A small copy of every player's Tower is in their panel, so you can see when a rival is close to a Rite. On a phone the Tower opens when you choose a tile.
+- **The Conclave is closed until you sacrifice a tile** in an Ascension Rite.
+
+Choices I made to complete the rule:
+- Each tile you sacrifice opens 1 purchase, for that turn only. Each also still takes 1 Æ off your next purchase.
+- Ishara used to buy 2 tiles per turn. Now she may buy 1 extra tile in any turn she sacrifices.
+- Discounts from tiles such as Sigil Forgery and Sun Caravan are kept until your next purchase, because you can no longer buy every turn.
+
 ## Version 11: longer games and Realms
 
 **Length.** Games were too short, and a higher Sigil target alone did not help: two-player games then simply ended by Nexuses.
@@ -67,7 +77,7 @@ What I added to make it work:
 | Thorne, Verdant Pact | 2 | 2 × Miss, 2 × +1, 2 × +2 | Whenever you recruit, you may also place armies on your Hero’s hex. | Rootpath, Grove Call |
 | Kael Vorn, Frostborn Legion | 3 | 4 × +1, +2, Kill 1 | Your Hero has Strength 3 instead of 2. | Iron Vanguard, Winter Levy |
 | Sera Ashwind, Emberborn | 2 | 2 × Miss, +1, +2, +1 and Kill 1, Kill 2 | A Group that includes your Hero marches 1 extra hex. If that extra hex starts a battle, the Group has −2 Strength. | Wildfire Charge, Stoke the Flames |
-| Ishara, Sunspire Court | 2 | 2 × +1, 3 × +2, +1 and Kill 1 | Conclave tiles cost you 1 Æ less, and you may buy 2 tiles per turn. | Sun Caravan, Mirage Step |
+| Ishara, Sunspire Court | 2 | 2 × +1, 3 × +2, +1 and Kill 1 | Conclave tiles cost you 1 Æ less, and whenever you sacrifice, you may buy 1 extra tile. | Sun Caravan, Mirage Step |
 | Morgha, Mirekin | 2 | Miss, 2 × +1, +2, Kill 1, Kill 2 | Monsters cost you 1 Æ less. Each Monster that fights beside your Hero gives +1 Strength. | Beast Rite, Poison Fen |
 | Brannoc, Cradle Guard | 2 | Miss, +1, 3 × +2, +1 and Kill 1 | Your Groups have +1 Strength while defending, and lose 1 fewer army there. | Shieldwall, Deep Forges |
 
@@ -95,7 +105,7 @@ Where older sections below disagree, this one counts.
 - **Dice colours:** Battle Dice are white, Hero dice have the player's colour, Monster dice are gray.
 - **Espionage has three uses:** place a Spy on a rival hex, move one of your Spies to another rival hex, or remove an enemy Spy from your own hex.
 - **What Spies do:** on a rival Nexus, a Spy steals 1 Æ from its holder at the start of each of your turns. On a rival Group, that Group rolls 1 Battle Die fewer against you, both when you attack it and when it attacks you from that hex. Only Spies can enter a Homeland. A Spy returns to you when you take its hex.
-- **The Conclave sells tiles,** one per turn, without using an action. It is shaped like a Tower: 3 Acolyte tiles (2–3 Æ), 2 Master tiles (4–5 Æ) and 1 Relic (2–3 Æ and 1–2 Sigils). Sigils you spend no longer count towards victory.
+- **The Conclave sells tiles** without using an action (one per turn then; since Version 12 only after a sacrifice). It is shaped like a Tower: 3 Acolyte tiles (2–3 Æ), 2 Master tiles (4–5 Æ) and 1 Relic (2–3 Æ and 1–2 Sigils). Sigils you spend no longer count towards victory.
 - **Sacrificing makes buying cheaper:** each tile sacrificed in a Rite takes 1 Æ off your next tile that turn, and a Rite allows one more purchase. This replaces the free claim.
 - **Sigils come only from battles:** 1 for winning, 1 more for defeating a Hero. Tiles no longer give Sigils directly. Blood Banner and the Sunspire Sphinx add 1 to a won battle.
 
@@ -212,7 +222,7 @@ What I decided to make that work:
 
 **Nexus Tower:** a slot opens when the two below it are filled.
 
-**Ascension Rite:** after sacrificing, you may buy from the Conclave at a discount (Version 9). Kept tiles are spent, and return to the bag when it is empty.
+**Ascension Rite:** after sacrificing, you may buy from the Conclave at a discount, 1 tile for each sacrifice (Version 12). Kept tiles are spent, and return to the bag when it is empty.
 
 **Setup:** see Version 9. Players start with 3 Æ, and some seats get a little more (`seatAether`).
 
@@ -234,28 +244,29 @@ What I decided to make that work:
 - **24 Conclave designs** on top of the four basic actions: 18 with two copies each, and six Relics with one. Fourteen signature hexes, two per Hero, never appear in the Conclave.
 
 ## Balance
-Measured for Version 11 with the computer playing itself on Standard length, 210 fresh games per player count. These are computer results, not proof of how people will play.
+Measured for Version 12 with the computer playing itself on Standard length, 210 fresh games per player count. These are computer results, not proof of how people will play.
 
 | Win rate | 2 players | 3 players | 4 players |
 |---|---|---|---|
 | Even | 50% | 33% | 25% |
-| Nyxara | 42% | 30% | 17% |
-| Thorne | 50% | 28% | 27% |
-| Kael Vorn | 44% | 33% | 20% |
-| Sera Ashwind | 45% | 36% | 29% |
-| Ishara | 51% | 51% | 40% |
-| Morgha | 54% | 33% | 17% |
-| Brannoc | 63% | 23% | 25% |
-| Median rounds | 20 | 17 | 16 |
-| Won by holding Nexuses | 5% | 3% | 6% |
+| Nyxara | 48% | 27% | 14% |
+| Thorne | 61% | 43% | 26% |
+| Kael Vorn | 39% | 29% | 27% |
+| Sera Ashwind | 55% | 34% | 32% |
+| Ishara | 60% | 40% | 40% |
+| Morgha | 43% | 30% | 19% |
+| Brannoc | 46% | 30% | 16% |
+| Median rounds | 19 | 17 | 17 |
+| Won by holding Nexuses | 6% | 3% | 4% |
 
 Things to watch with real players:
 - Each Hero played only part of these games, so a gap of about 8 to 13 points can still be chance.
-- Ishara was high in this run (51% and 40%). With the same Hero in the two runs before it she won 37% and 29% with 3 players, 28% and 20% with 4. Test her again before changing her.
-- Nyxara stays weak with 4 players (13–18% in three runs).
+- Ishara won 40% of 4-player games here and in the Version 11 test. That is probably real: she needs a small trim.
+- Nyxara stays weak with 4 players (13–18% in four runs).
 - The attacker wins 81–82% of battles, up from 75–77% in Version 10.
 - Almost every win comes from Sigils, not Nexuses.
-- Win rate by seat: 50/50 with 2 players, 37/25/38 with 3, 25/21/26/27 with 4.
+- Opening the Conclave only by sacrifice did not reduce buying much: computer players buy about as many tiles as in Version 11. The Acolyte tiles still sell out in most games.
+- Win rate by seat: 49/51 with 2 players, 30/33/37 with 3, 26/25/24/24 with 4.
 
 ## Files
 - Before publishing an update, raise every `v=` number in `index.html` by one. Otherwise returning visitors can get a mix of old and new files for 10 minutes

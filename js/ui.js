@@ -70,8 +70,8 @@
       <aside id="left"><div id="players"></div><div id="log" tabindex="0" aria-label="Game log"></div></aside>
       <main class="${use3() ? 'three' : ''}">${use3() ? '<canvas id="gl"></canvas><svg id="map" role="group" aria-label="World map"><g id="live"></g></svg><div id="view"><button class="btn" data-a="zin" aria-label="Zoom in" title="Zoom in">+</button><button class="btn" data-a="zout" aria-label="Zoom out" title="Zoom out">\u2212</button><button class="btn" data-a="zfit" title="Show the whole board">Reset</button></div>'
         : `<svg id="map" viewBox="${A.viewBox}" role="group" aria-label="World map"><g id="land">${A.mapStatic(S.terr)}</g><g id="live"></g><g id="fx" pointer-events="none"></g></svg>`}<div id="tip"></div></main>
-      <aside id="right"><div id="tower"></div><div id="market"></div></aside>
-      <footer><div id="prompt"></div><div id="hand"></div></footer>`;
+      <aside id="right"><div id="market"></div></aside>
+      <footer><div id="tower"></div><div id="hand"></div><div id="prompt"></div></footer>`;
     if (view3) view3.stop(); view3 = use3() ? G.board($('#gl'), S, facOf, place) : null;
   }
   const badge = (n, icon, t) => `<span class="stat" title="${t}">${icon}${n}</span>`;
@@ -82,12 +82,15 @@
     $('#status').innerHTML = `Round ${S.round} <i></i> First to <b>${S.target}</b> Sigils, or hold <b>${S.throne}</b> Nexuses`;
     $('#speed').textContent = 'Speed: ' + ({ 1: 'normal', 2: 'fast', 0.6: 'slow' })[speed()];
     $('#players').innerHTML = S.P.map((P, i) => `<section class="player ${i === p ? 'now' : ''} ${S.n > 3 ? 'tight' : ''}" style="--c:${col(i)}" title="${esc(fac(i).power + ': ' + fac(i).text)}">
-      ${heroImg(P.faction, 'face')}<div><b>${esc(P.name)}</b><small>${fac(i).name}${P.ai ? ' \u00b7 ' + P.ai : ''}</small>
+      ${miniTower(P)}${heroImg(P.faction, 'face')}<div><b>${esc(P.name)}</b><small>${fac(i).name}${P.ai ? ' \u00b7 ' + P.ai : ''}</small>
       <div class="pips" aria-label="${P.sig} of ${S.target} Sigils">${Array.from({ length: S.target }, (_, k) => `<i class="${k < P.sig ? 'on' : ''}"></i>`).join('')}</div>
       <div class="stats">${badge(P.sig, A.sigil(), 'Sigils')}${badge(P.ae, A.ae(), 'Aether')}<span class="stat ${E.nexuses(S, i) >= S.throne ? 'hot' : ''}" title="Nexuses held"><svg viewBox="-20 -32 40 42" class="ic"><path d="M0-30 9-10 0 8-9-10Z" fill="#c9a8ff"/><path d="M-13-8-9 2-13 8-17 2ZM13-8 17 2 13 8 9 2Z" fill="#9a71f0"/></svg>${E.nexuses(S, i)}</span>${badge(P.spies, A.spy('ic'), 'Spies in reserve')}${badge(E.deckSize(P), '<svg viewBox="0 0 48 48" class="ic"><path d="M10 6h22v32H10z" fill="currentColor" opacity=".5"/><path d="M16 12h22v32H16z" fill="currentColor"/></svg>', 'Hex tiles owned')}</div></div>${heroCard(P.faction)}${trackHtml(i)}</section>`).join('');
     $('#log').innerHTML = S.log.slice(-60).reverse().map(l => `<p class="${l.kind}">${l.p >= 0 ? `<b style="color:${col(l.p)}">${esc(S.P[l.p].name)}</b> ` : ''}${esc(l.text)}</p>`).join('');
     renderMap(me); renderTower(own); renderMarket(); renderPrompt(me); renderHand(own);
   }
+  // the Towers of all players, small, in their panels
+  const miniTower = P => { const at = [[-9, 8], [0, 8], [9, 8], [-4.5, .2], [4.5, .2], [0, -7.6]], n = P.tower.filter(Boolean).length;
+    return `<svg class="mini" viewBox="-15 -14 30 29" role="img" aria-label="Nexus Tower: ${n} of 6 tiles"><title>Nexus Tower${n ? ': ' + P.tower.map((c, i) => (c ? `L${E.SLOT_TIER[i] + 1} ${D.CARDS[c.c].name}` : '')).filter(Boolean).join(', ') : ', empty'}</title>${at.map(([x, y], i) => `<path transform="translate(${x} ${y})" d="M0-5 4.300-2.500V2.500L0 5-4.300 2.500V-2.500Z" class="${P.tower[i] ? D.CARDS[P.tower[i].c].suit : 'none'}"/>`).join('')}</svg>`; };
   // each player's own Primal Time Track, shown in their panel
   const paceText = M => `Enters at Period ${M.enter}.${D.paceOf(M) ? ` ${D.paceOf(M)[0]}: ${D.paceOf(M)[1]}.` : ''}`;
   const trackHtml = i => `<div class="track" aria-label="Primal Time Track">${[0, 1, 2, 3, 4].map(k => { const L = S.P[i].track.filter(t => t.at === k); return L.length ? `<span class="period full">${L.map(t => { const M = D.MONSTERS[t.m]; return `<button data-a="mon" title="${esc(`${M.name}, Period ${k + 1} of 5. ${M.text} ${paceText(M)}`)}" aria-label="${esc(M.name)}, Period ${k + 1}">${beastImg(t.m, 'ic', col(i))}</button>`; }).join('')}</span>` : `<span class="period" title="Period ${k + 1}, empty">${k + 1}</span>`; }).join('')}</div>`;
@@ -188,8 +191,8 @@
       if (tile && canPlay() && E.slotOpen(P.tower, i)) return `<button class="hx small open" data-a="slot" data-i="${i}" title="${esc(D.describe(D.CARDS[tile.c].tiers[t]) + (bonus ? '. Link bonus: ' + D.linkText(D.CARDS[tile.c].suit, n) : ''))}"><span class="in">${bonus || lvl(t)}<b>${D.brief(D.CARDS[tile.c].tiers[t])}</b></span></button>`;
       return `<span class="hx small ${E.slotOpen(P.tower, i) ? 'ready' : 'shut'}"><span class="in">${lvl(t)}</span></span>`;
     };
-    $('#tower').innerHTML = `<h2>Nexus Tower <small style="color:${col(S.turn)}">${esc(P.name)}</small></h2><div class="comb" id="comb"><div>${slot(5)}</div><div>${slot(3)}${slot(4)}</div><div>${slot(0)}${slot(1)}${slot(2)}</div></div>
-      <button class="btn sm baglink" data-a="bag">Bag ${P.bag.length} \u00b7 Spent ${P.spent.length} \u00b7 Sacrificed ${P.gone}</button>`;
+    $('#tower').innerHTML = `<h2>Nexus Tower</h2><div class="comb" id="comb"><div>${slot(5)}</div><div>${slot(3)}${slot(4)}</div><div>${slot(0)}${slot(1)}${slot(2)}</div></div>
+      <button class="baglink" data-a="bag" title="See every tile you own"><b>Bag ${P.bag.length}</b><span>Spent ${P.spent.length}</span><span>Sacrificed ${P.gone}</span></button>`;
     // a bright join wherever two hexes of one colour touch
     const comb = $('#comb'), box = comb.getBoundingClientRect(), el = $('#comb').querySelectorAll('.hx'), at = i => { const b = el[[3, 4, 5, 1, 2, 0][i]].getBoundingClientRect(); return [b.left + b.width / 2 - box.left, b.top + b.height / 2 - box.top]; };
     const suit = i => P.tower[i] && D.CARDS[P.tower[i].c].suit;
@@ -203,7 +206,7 @@
   const costHtml = c => `${A.ae()}${E.price(S, c)}${D.CARDS[c].sigils ? ` ${A.sigil()}${D.CARDS[c].sigils}` : ''}`;
   function renderMarket() {
     const row = R => `<div>${S.market.filter(t => E.rankOf(t) === R).map(t => `<button class="hx small full ${D.CARDS[t.c].suit} ${R === 3 ? 'relic' : ''}" data-a="market" title="${esc(`${D.RANKS[R]} tile. ` + fullText(t))}"><span class="in">${tileArt(t.c)}<b>${D.CARDS[t.c].name}</b><span class="cost">${costHtml(t.c)}</span></span></button>`).join('')}</div>`;
-    $('#market').innerHTML = `<h2>The Conclave <small>tiles for sale</small></h2><div class="comb">${row(3)}${row(2)}${row(1)}</div>`;
+    $('#market').innerHTML = `<h2>The Conclave</h2><p class="hint">${E.buys(S) ? `<b>Open:</b> ${esc(S.P[S.turn].name)} may buy ${E.buys(S)} ${E.buys(S) > 1 ? 'tiles' : 'tile'}.` : 'Closed. Sacrifice a tile in an Ascension Rite to buy.'}</p><div class="comb ${E.buys(S) ? '' : 'closed'}">${row(3)}${row(2)}${row(1)}</div>`;
   }
   function renderHand(me) {
     const P = S.P[S.turn], el = $('#hand');
@@ -272,7 +275,7 @@
       }
       else {
         msg = playable ? `<b>${S.plays} ${S.plays > 1 ? 'actions' : 'action'} left.</b> Choose a hex tile from your hand.` : '<b>No actions left.</b> End your turn' + (beast ? ', or summon a Monster first.' : '.');
-        const shop = S.market.some(t => !E.canBuy(S, t.u)); if (S.deal) msg += ` Your next Conclave tile costs ${S.deal} \u00c6 less.`;
+        const shop = S.market.some(t => !E.canBuy(S, t.u)); if (E.buys(S) && shop) msg += ` You may buy ${E.buys(S)} Conclave ${E.buys(S) > 1 ? 'tiles' : 'tile'}.`; if (P.deal) msg += ` Your next Conclave tile costs ${P.deal} \u00c6 less.`;
         ctl = (U.undo ? btn('undo', 'Undo') : '') + (shop ? btn('market', 'Buy a tile') : '') + (beast ? btn('primal', 'Summon') : '') + btn('end', U.warn ? `End with ${S.plays} unused?` : 'End turn', playable ? '' : 'gold');
       }
     }
@@ -298,13 +301,13 @@
   }
   function riteModal() {
     const P = S.P[S.turn], left = E.deckSize(P) - U.sac.length;
-    if (S.phase === 'rite') modal('rite', `<h2>Ascension Rite</h2><p>Choose tiles to sacrifice. Each gives its Sacrifice effect, then leaves the game forever. The rest are spent, and return to your bag once it is empty. Each sacrifice makes the next tile you buy from the Conclave this turn cost ${C.offering} \u00c6 less.</p>
+    if (S.phase === 'rite') modal('rite', `<h2>Ascension Rite</h2><p>Choose tiles to sacrifice. Each gives its Sacrifice effect, then leaves the game forever. The rest are spent, and return to your bag once it is empty. <b>Only a sacrifice opens the Conclave:</b> each one lets you buy 1 tile this turn${P.faction === 'sunspire' ? ', plus 1 extra for Ishara,' : ''} and takes ${C.offering} \u00c6 off the next.</p>
       <div class="cards">${P.tower.map((c, i) => c ? tileHtml(c, { attr: `data-a="sac" data-i="${i}" aria-pressed="${U.sac.includes(i)}"`, cls: 'rite ' + (U.sac.includes(i) ? 'burn' : '') }) : '').join('')}</div>
       <div class="row end"><span class="hint">After the Rite you own ${left} ${left === 1 ? 'tile' : 'tiles'}.${left < 6 ? ' With fewer than 6 you cannot fill the Tower.' : ''}</span>${btn('mapview', 'Look at the map')}${btn('riteok', U.sac.length ? `Sacrifice ${U.sac.length}` : 'Sacrifice nothing', 'gold')}</div>`, { lock: 1, cls: 'big', label: 'Ascension Rite' });
   }
   function marketModal() {
     const me = human() && !U.curtain && !U.busy;
-    modal('market', `<h2>The Conclave</h2><p class="hint">The shared tile market. You may buy ${E.buys(S) > 1 ? 'two tiles' : 'one tile'} each turn without using an action. It goes to your hand. Sigils you spend no longer count towards victory.${S.deal ? ` <b>Your next tile costs ${S.deal} \u00c6 less.</b>` : ''}</p><div class="shop">${[1, 2, 3].map(R => `<section><h3>${D.RANKS[R]}</h3><div class="cards">${S.market.filter(t => E.rankOf(t) === R).map(t => {
+    modal('market', `<h2>The Conclave</h2><p class="hint">${E.buys(S) ? `Your sacrifice opened the Conclave: you may buy ${E.buys(S)} ${E.buys(S) > 1 ? 'tiles' : 'tile'} this turn. They go to your hand.` : 'The Conclave is closed. It opens only when you sacrifice tiles in an Ascension Rite: 1 purchase for each tile, that turn.'} Sigils you spend no longer count towards victory.${S.P[S.turn].deal ? ` <b>The next tile costs ${S.P[S.turn].deal} \u00c6 less.</b>` : ''}</p><div class="shop">${[1, 2, 3].map(R => `<section><h3>${D.RANKS[R]}</h3><div class="cards">${S.market.filter(t => E.rankOf(t) === R).map(t => {
       const why = me ? E.canBuy(S, t.u) : 'Wait for your turn';
       return `<div class="offer">${tileHtml(t, { cls: R === 3 ? 'relic' : '', attr: 'tabindex="-1"' })}<span class="cost">${costHtml(t.c)}</span><button class="btn sm ${why ? '' : 'gold'}" data-a="buy" data-u="${t.u}" ${why ? 'disabled' : ''}>${why || 'Buy'}</button></div>`; }).join('') || '<p class="hint">Sold out</p>'}</div></section>`).join('')}</div>`, { cls: 'big', label: 'The Conclave' });
   }
@@ -350,12 +353,12 @@
     modal('guide', `<h2>How to play</h2><div class="guide">
       <h3>Setup</h3><p>Each player chooses one of ${Object.keys(D.FACTIONS).length} Heroes. Each Hero has a Strength, a die and an ability of their own, and two signature hexes in the starting bag. The map has seven Realms of seven hexes, each inside a gold border with a Nexus in the middle.</p><p>Starting with the last player and ending with the first, each player puts a lone Hero on a free Nexus${C.neutralCentre ? ', but not the central one' : ''}. That Nexus is your <b>Homeland</b>: your armies arrive there, your beaten Groups can return there, and rival Groups cannot enter it. The castle ring around the Nexus marks it. You start with no armies, so recruit soon.</p>
       <h3>Goal</h3><p>Win at once by reaching the Sigil target (${Object.values(C.targets).join(', ')}, by game length). Or hold enough Nexuses when your turn starts: ${C.nexusMajority[2]} with 2 players, ${C.nexusMajority[3]} with 3, ${C.nexusMajority[4]} with 4. In a Skirmish: ${C.nexusShort[2]}, ${C.nexusShort[3]} and ${C.nexusShort[4]}. Rivals always get a turn to stop you.</p>
-      <h3>Your turn</h3><ol><li>Draw random hex tiles from your bag until you hold ${C.handLimit}. Tiles with +1 Draw and tiles you buy can take you past ${C.handLimit}.</li><li>Take up to ${C.playsPerTurn} actions, more if a tile gives +1 Action. Each action puts a tile in your Nexus Tower, where it acts at once, or channels it for 1 \u00c6.</li><li>Summon up to 1 Monster and buy 1 tile from the Conclave, at any point between actions.</li><li>End your turn. Your Monsters move one period along your own Primal Time Track, and leave after Period 5.</li></ol>
+      <h3>Your turn</h3><ol><li>Draw random hex tiles from your bag until you hold ${C.handLimit}. Tiles with +1 Draw and tiles you buy can take you past ${C.handLimit}.</li><li>Take up to ${C.playsPerTurn} actions, more if a tile gives +1 Action. Each action puts a tile in your Nexus Tower, where it acts at once, or channels it for 1 \u00c6.</li><li>Summon up to 1 Monster, at any point between actions. If you sacrificed tiles this turn, you may also buy from the Conclave.</li><li>End your turn. Your Monsters move one period along your own Primal Time Track, and leave after Period 5.</li></ol>
       <h3>The Primal Time Track</h3><p>Every Monster enters at its own period. The strongest enter at Period 4 and soon return, while small beasts stay longer. A defeated Monster moves 1 extra period. Some have a pace of their own:</p><ul>${Object.values(D.PACE).map(p => `<li><b>${p[0]}:</b> ${p[1]}.</li>`).join('')}</ul><p>Several Monsters can share a period.</p>
       <h3>Hex tiles and the Nexus Tower</h3><p>You start with 12 tiles. The Tower has 3 L1 slots, then 2 L2, then 1 L3 at the top. A slot opens once the two below it are filled.</p><p><b>Every tile has three levels. It fits any open slot, and the slot decides its effect:</b> weakest at L1, strongest at L3. Choose which tile deserves the Apex. You can also channel a tile instead of placing it.</p>
       <p><b>Links:</b> when you place a tile, each tile of the same colour it touches in the Tower gives a bonus. ${Object.keys(D.LINKS).map(k => D.SUITS[k] + ': ' + D.linkText(k, 1).replace(/^\w/, c => c.toLowerCase())).join('. ')}. A link adds to the placed tile only, and channelled tiles make no links.</p>
-      <p>When the Tower is full, or every tile you own is in it, the <b>Ascension Rite</b> begins. Sacrifice any of its tiles for their Sacrifice effects. Sacrificed tiles leave the game, so replace them at the Conclave: each sacrifice takes ${C.offering} \u00c6 off your next purchase this turn, and a Rite lets you buy once more. Tiles you keep or channel are spent. When your bag is empty, all spent tiles go back into it.</p>
-      <h3>The Conclave</h3><p>The Conclave is the shared market of hex tiles, shaped like a Tower: 3 Acolyte tiles for 2 or 3 \u00c6, 2 stronger Master tiles for 4 or 5 \u00c6, and 1 Relic, the strongest, for \u00c6 and Sigils. Buying takes no action. The tile goes to your hand, and from then on it circulates in your bag. A sold tile is replaced at once. Sigils you spend no longer count towards victory.</p>
+      <p>When the Tower is full, or every tile you own is in it, the <b>Ascension Rite</b> begins. Sacrifice any of its tiles for their Sacrifice effects. Sacrificed tiles leave the game, and only a sacrifice opens the Conclave: each one lets you buy ${C.buysPerSacrifice} tile that turn and takes ${C.offering} \u00c6 off your next purchase. Tiles you keep or channel are spent. When your bag is empty, all spent tiles go back into it.</p>
+      <h3>The Conclave</h3><p>The Conclave is the shared market of hex tiles, shaped like a Tower: 3 Acolyte tiles for 2 or 3 \u00c6, 2 stronger Master tiles for 4 or 5 \u00c6, and 1 Relic, the strongest, for \u00c6 and Sigils. <b>It is closed until you sacrifice</b> in an Ascension Rite. Each tile you sacrifice opens 1 purchase, for that turn only. Buying takes no action. The tile goes to your hand, and from then on it circulates in your bag. A sold tile is replaced at once. Sigils you spend no longer count towards victory.</p>
       <h3>Four actions</h3><ul><li><b>March:</b> move one Group, or part of it: you choose which armies, Hero and Monsters go and which stay. A Monster never stays or marches alone. Entering a rival hex ends the move in battle. Rival Homelands cannot be entered.</li><li><b>Recruit:</b> add armies at your Homeland, 1 \u00c6 each. A hex holds ${C.maxArmies} armies and ${C.maxMonsters} Monsters.</li><li><b>Gather:</b> gain \u00c6 for each Nexus you hold, at least 1. </li><li><b>Espionage:</b> place a Spy on a rival hex, move one of your Spies to another rival hex, or remove an enemy Spy from your own hex.</li></ul>
       <h3>Spies</h3><p>You have ${C.spies}. A Spy on a rival <b>Nexus</b> steals ${C.spySteal} \u00c6 from its holder at the start of each of your turns. A Spy on a rival <b>Group</b> makes that Group roll ${C.spyDice} fewer army die against you, when you attack it and when it attacks you from that hex. One Spy does both on a held Nexus. Only Spies can enter a Homeland. A Spy stays until it is moved or removed, and returns to you when you take its hex.</p>
       <h3>Control</h3><p>You hold a hex while an army or your Hero stands there. Leave it empty and you lose it.</p>

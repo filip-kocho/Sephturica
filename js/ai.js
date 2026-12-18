@@ -112,7 +112,13 @@
       return total + (P.ae >= 1 ? 0.8 : 0.2) - KEEP[c.c];
     };
     const order = T.map((c, i) => [c ? worth(c) : -99, i]).sort((a, b) => b[0] - a[0]), sac = [];
-    for (const [w, i] of order) if (w > 50 || (w > 0 && size > 7)) { sac.push(i); size--; }
+    // each sacrifice also opens one purchase: what are the best tiles we could pay for worth?
+    const gain = s.market.filter(t => !(D.CARDS[t.c].sigils && (P.sig < D.CARDS[t.c].sigils || s.target - P.sig <= 3 || s.round > 8)))
+      .map(t => [KEEP[t.c] * 1.35 + 1.5 - E.price(s, t.c) * 0.95 - (D.CARDS[t.c].sigils || 0) * 6, E.price(s, t.c)]).sort((a, b) => b[0] - a[0]); let purse = P.ae + 1;
+    for (const [w, i] of order) {
+      if (w <= -99) continue; const k = gain.findIndex(g => g[0] > 0.6 && g[1] <= purse), g = k < 0 ? 0 : gain[k][0];
+      if (w > 50 || (w > 0 && size > 7) || (g && w + g > 0)) { sac.push(i); if (g) { purse -= gain[k][1]; gain.splice(k, 1); } else size--; }
+    }
     return { t: 'rite', sac };
   }
   // Conclave: is a tile worth its price? Sigils are also victory points, so a Relic must come early

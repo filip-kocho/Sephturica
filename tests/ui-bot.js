@@ -19,7 +19,7 @@ window.uiBot = async function (o) {
       if (D.U.modal === 'market' && a.t !== 'buy') click('[data-a=close]');
       if (a.t === 'settle') hex(a.hex);
       else if (a.t === 'retreat') { if (D.S.turn !== S.retreat.p && document.querySelectorAll('#hand .tile:not(.back)').length) throw new Error('rival hand visible'); if (a.hex === S.P[S.retreat.p].home) click('[data-a=gohome]'); else hex(a.hex); }
-      else if (a.t === 'buy') { if (D.U.modal !== 'market') click('#market [data-a=market]'); click(`.box [data-a=buy][data-u="${a.u}"]`); } else
+      else if (a.t === 'buy') { if (!E.buys(S)) throw new Error('bought without a sacrifice'); if (D.U.modal !== 'market') click('#market [data-a=market]'); click(`.box [data-a=buy][data-u="${a.u}"]`); } else
       if (a.t === 'play') { click(`.tile[data-u="${a.u}"]`); click(`[data-a=slot][data-i="${a.slot}"]`); }
       else if (a.t === 'channel') { click(`.tile[data-u="${a.u}"]`); click('[data-a=channel]'); }
       else if (a.t === 'march') {

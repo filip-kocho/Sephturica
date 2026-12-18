@@ -42,7 +42,7 @@
     const n = opts.players.length;
     const s = {
       v: 5, rng: (opts.seed || 1) | 0, target: opts.target || C.targets.standard, throne: throneFor(opts.players.length, opts.target || C.targets.standard), n, turn: n - 1, round: 1,
-      phase: 'setup', pending: [], plays: 0, summoned: false, pactN: 0, pactAny: 0, bought: 0, deal: 0,
+      phase: 'setup', pending: [], plays: 0, summoned: false, pactN: 0, pactAny: 0, buys: 0,
       winner: -1, why: '', realms: [], terr: [], retreat: null, hex: HEX.map(() => ({ o: -1, a: 0, h: 0, m: [], s: [] })),
       P: [], market: [], decks: { 1: [], 2: [], 3: [] }, uid: 1, log: [], ev: [],
     };
@@ -173,12 +173,12 @@
     return [...set].filter(i => s.hex[i].m.length < C.maxMonsters);
   }
   const settleSpots = s => NEXUS.filter(i => homeOwner(s, i) < 0 && !(C.neutralCentre && HEX[i].realm === 0));
-  const price = (s, c) => Math.max(0, D.CARDS[c].price - s.deal - (s.P[s.turn].faction === 'sunspire' ? 1 : 0));
-  const buys = s => C.buysPerTurn + (s.P[s.turn].faction === 'sunspire' ? 1 : 0);
+  const price = (s, c) => Math.max(0, D.CARDS[c].price - (s.P[s.turn].deal || 0) - (s.P[s.turn].faction === 'sunspire' ? 1 : 0));
+  const buys = s => s.buys || 0;       // purchases open this turn: only a sacrifice opens the Conclave
   function canBuy(s, u) {
     const P = s.P[s.turn], t = s.market.find(x => x.u === u); if (!t) return 'Not in the Conclave';
     if (s.phase !== 'main' || s.pending.length) return 'Finish the current action first';
-    if (s.bought >= buys(s)) return buys(s) > 1 ? 'Two tiles per turn' : 'One tile per turn';
+    if (!buys(s)) return 'Needs a sacrifice';
     if (P.ae < price(s, t.c)) return 'Needs ' + price(s, t.c) + ' \u00c6';
     const g = D.CARDS[t.c].sigils || 0; if (P.sig < g) return 'Needs ' + g + (g > 1 ? ' Sigils' : ' Sigil');
     return '';
@@ -346,7 +346,7 @@
   function beginTurn(s) {
     const P = s.P[s.turn];
     if (nexuses(s, s.turn) >= s.throne) { s.winner = s.turn; s.why = 'nexus'; s.phase = 'over'; log(s, s.turn, 'holds the Thrones', 'sigil'); return; }
-    Object.assign(s, { phase: 'main', pending: [], plays: C.playsPerTurn, summoned: false, pactN: 0, pactAny: 0, bought: 0, deal: 0 });
+    Object.assign(s, { phase: 'main', pending: [], plays: C.playsPerTurn, summoned: false, pactN: 0, pactAny: 0, buys: 0 });
     P.ward = 0;
     let got = 0;                       // Spies on rival Nexuses steal at the start of your turn
     s.hex.forEach((h, i) => { if (h.o >= 0 && h.o !== s.turn && h.s.includes(s.turn) && (HEX[i].nexus || P.faction === 'covenant')) { const t = Math.min(C.spySteal, s.P[h.o].ae); s.P[h.o].ae -= t; got += t; } });
@@ -387,7 +387,7 @@
         log(s, p, n > 0 ? 'gains ' + n + (n > 1 ? ' armies' : ' army') + ' at home' : 'has no room at home for more armies', n > 0 ? '' : 'dim');
       } else if (e.k === 'draw') { drawCards(s, p, e.n); s.ev.push({ k: 'draw', p }); }
       else if (e.k === 'sigil') { gainSigils(s, p, e.n, 'tile'); }
-      else if (e.k === 'deal') s.deal += e.n;
+      else if (e.k === 'deal') P.deal = (P.deal || 0) + e.n;      // kept until the next purchase
       else if (e.k === 'ward') { P.ward += e.n; log(s, p, 'is warded: +' + e.n + ' Strength while defending'); }
       else if (e.k === 'surge') s.plays += e.n;
       else if (e.k === 'pact') { s.pactN += e.n; if (e.any) s.pactAny = 1; }
@@ -509,12 +509,12 @@
           else P.spent.push(c);
         });
         P.tower = [null, null, null, null, null, null]; s.phase = 'riteFx'; s.pending = fx;
-        s.bought = Math.min(s.bought, buys(s) - 1); s.deal += a.sac.length * C.offering; break;      // the offering is paid back by the Conclave
+        if (a.sac.length) { s.buys = buys(s) + a.sac.length * C.buysPerSacrifice + (P.faction === 'sunspire' ? 1 : 0); P.deal = (P.deal || 0) + a.sac.length * C.offering; } break;
       }
       case 'buy': {
         const why = canBuy(s, a.u); if (why) return why;
         const c = s.market.find(t => t.u === a.u), K = D.CARDS[c.c], g = K.sigils || 0, cost = price(s, c.c);
-        s.market = s.market.filter(t => t !== c); P.ae -= cost; P.sig -= g; s.bought++; s.deal = 0; P.hand.push(c);
+        s.market = s.market.filter(t => t !== c); P.ae -= cost; P.sig -= g; s.buys--; P.deal = 0; P.hand.push(c);
         log(s, p, 'buys ' + K.name + ' for ' + cost + ' \u00c6' + (g ? ' and ' + g + (g > 1 ? ' Sigils' : ' Sigil') : ''), 'rite'); s.ev.push({ k: 'buy', p, c: c.c, g }); refill(s); return '';
       }
       case 'end': {

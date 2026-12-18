@@ -9,7 +9,7 @@
     startBag: { march: 3, gather: 3, recruit: 2, spy: 2 },   // plus the Hero's two signature hexes
     marketCopies: { 1: 2, 2: 2, 3: 1 },   // of each Conclave design, by rank
     marketRows: { 1: 3, 2: 2, 3: 1 },     // the Conclave is shaped like the Tower: 3 Acolyte, 2 Master, 1 Relic
-    buysPerTurn: 1,          // a Rite allows one more
+    buysPerSacrifice: 1,     // Conclave purchases each sacrificed tile opens, for that turn only
     offering: 1,             // Aether off your next tile for each tile sacrificed in a Rite
     startAether: 3,
     seatAether: { 2: [0, 1], 3: [0, 1, 0], 4: [0, 1, 2, 0] },   // extra starting Aether by turn order
@@ -64,8 +64,8 @@
       power: 'Outrider', text: 'A Group that includes your Hero marches 1 extra hex. If that extra hex starts a battle, the Group has \u22122 Strength.',
       strength: 2, die: [0, 0, 1, 2, 'HD', 'DD'], short: 'Hero\u2019s Group marches +1 hex (\u22122 Strength if that hex starts a battle)' },
     sunspire: { name: 'Sunspire Court', hero: 'Ishara', title: 'the Sunseer', color: '#ffd84d', dark: '#6b4d08',
-      power: 'Golden Tongue', text: 'Conclave tiles cost you 1 \u00c6 less, and you may buy 2 tiles per turn.',
-      strength: 2, die: [1, 1, 2, 2, 2, 'HD'], short: 'Conclave tiles cost 1 \u00c6 less, buy 2 per turn' },
+      power: 'Golden Tongue', text: 'Conclave tiles cost you 1 \u00c6 less, and whenever you sacrifice, you may buy 1 extra tile.',
+      strength: 2, die: [1, 1, 2, 2, 2, 'HD'], short: 'Conclave tiles cost 1 \u00c6 less, 1 extra purchase when you sacrifice' },
     mirekin: { name: 'Mirekin', hero: 'Morgha', title: 'the Beastcaller', color: '#2fc9b8', dark: '#0b4a45',
       power: 'Beastbond', text: 'Monsters cost you 1 \u00c6 less. Each Monster that fights beside your Hero gives +1 Strength.',
       strength: 2, die: [0, 1, 1, 2, 'D', 'DD'], short: 'Monsters cost 1 \u00c6 less, +1 Strength each beside the Hero' },
@@ -189,7 +189,7 @@
         case 'aether': out.push('Gain ' + e.n + ' \u00c6'); break;
         case 'spy': out.push((e.cost ? 'Spy action (' + e.cost + ' \u00c6)' : 'Free Spy action') + tw); break;
         case 'kill': out.push('Poison 1 army' + (e.cost ? ' (' + e.cost + ' \u00c6)' : '') + tw); break;
-        case 'deal': out.push('Next Conclave tile this turn costs ' + e.n + ' \u00c6 less'); break;
+        case 'deal': out.push('Your next Conclave tile costs ' + e.n + ' \u00c6 less'); break;
         case 'steal': out.push('Steal ' + e.n + ' \u00c6 from the richest rival'); break;
         case 'muster': out.push('Gain ' + e.n + ' free ' + (e.n === 1 ? 'army' : 'armies') + ' at home'); break;
         case 'draw': out.push('+' + e.n + ' Draw'); break;
