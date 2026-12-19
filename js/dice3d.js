@@ -32,7 +32,7 @@
   const TVS = `#version 300 es
     layout(location=0) in vec2 aP; uniform mat4 uV; out vec2 vP; void main(){ vP=aP; gl_Position=uV*vec4(aP.x,0.,aP.y,1.); }`;
   const TFS = `#version 300 es
-    precision highp float; in vec2 vP; out vec4 o; uniform vec4 uD[18]; uniform int uN; uniform vec2 uH; uniform vec3 uA, uB; ${NOISE}
+    precision highp float; in vec2 vP; out vec4 o; uniform vec4 uD[40]; uniform int uN; uniform vec2 uH; uniform vec3 uA, uB; ${NOISE}
     float box(vec2 p, vec2 b, float r){ vec2 q=abs(p)-b+r; return length(max(q,0.))+min(max(q.x,q.y),0.)-r; }
     void main(){ float d=box(vP,uH,.55); if(d>0.) discard; float n=n3(vec3(vP*26.,1.)), n2=n3(vec3(vP*3.,4.)); vec3 c=mix(vec3(.15,.10,.24),vec3(.23,.16,.35),n*.5+n2*.4); c=mix(c,mix(uA,uB,step(0.,vP.x)),.13*smoothstep(.2,2.5,abs(vP.x)));
       float g=smoothstep(.05,.025,abs(d+.2)); g=max(g,smoothstep(.04,.015,abs(vP.x))*step(d,-.2)*smoothstep(.75,.6,abs(vP.y))); float wood=smoothstep(-.18,-.14,d); c=mix(c,mix(vec3(.20,.11,.07),vec3(.34,.20,.12),n3(vec3(vP.x*1.5,vP.y*20.,2.))),wood); c=mix(c,vec3(.80,.58,.25),g);
@@ -102,11 +102,11 @@
     // camera looks at the origin: right = x, up = (0, cp, -sp), back = (0, sp, cp)
     const view = [t / as, 0, 0, 0, 0, t * cp, a * sp, -sp, 0, -t * sp, a * cp, -cp, 0, 0, -a * dist + b, dist], depth = Math.min(2.02, hw / as * .93 / sp);
     // army dice stand in front, the Hero's die and the larger Monster dice behind them
-    const D = []; ['at', 'df'].forEach((k, s) => { const sg = s ? 1 : -1, small = sides[k].dice.filter(d => d.kind === 'bone').length; let big = .86; sides[k].dice.forEach((d, i) => {
+    const D = []; ['at', 'df'].forEach((k, s) => { const sg = s ? 1 : -1, small = sides[k].dice.filter(d => d.kind === 'bone').length, cols = small > 5 ? Math.max(5, Math.ceil(small / 2)) : 5, pitch = small > 5 ? 4.75 / cols : small > 4 ? .99 : 1.06; let big = .86; sides[k].dice.forEach((d, i) => {
       const n = d.all.length, G6 = n === 6, Q = X.shapes[n], faces = d.all.slice(), same = faces.map((q, j) => (q === d.face ? j : -1)).filter(j => j >= 0), j = same[Math.floor(Math.random() * same.length)]; let base = null;
       if (G6) { faces[j] = faces[0]; faces[0] = d.face; } else { const u = Q.up[j]; base = [crs(u.U, u.N), u.N, u.U.map(v => -v)]; }
-      const bone = d.kind === 'bone', sc = bone ? .82 : d.kind === 'hero' ? 1 : G6 ? 1.2 : 1, x = bone ? .72 + i * (small > 4 ? .99 : 1.06) : big; if (!bone) big += d.kind === 'hero' ? 1.5 : 1.76;
-      D.push({ side: k, i, n, base, rest0: Q.rest * sc, faces: Array.from({ length: 20 }, (_, q) => ORDER.indexOf(faces[q % n])), kind: bone ? 0 : d.kind === 'hero' ? 1 : 3, s: sc, c: rgb(d.color || '#7a3ff0'), x: sg * x, z: (bone ? 1.08 : -.46) + (i % 2 ? .06 : -.04), yaw: (Math.random() - .5) * .4, ax: (() => { const q = [Math.random() - .5, (Math.random() - .5) * .5, -sg * .9], l = Math.hypot(...q); return q.map(v => v / l); })(), turns: (2 + Math.random()) * Math.PI * 2, rest: Math.random() * 6, sg, state: 0, t0: 0 }); }); });
+      const bone = d.kind === 'bone', sc = bone ? (small > 5 ? Math.min(.7, pitch * .78) : .82) : d.kind === 'hero' ? 1 : G6 ? 1.2 : 1, x = bone ? .72 + (i % cols) * pitch : big; if (!bone) big += d.kind === 'hero' ? 1.5 : 1.76;
+      D.push({ side: k, i, n, base, rest0: Q.rest * sc, faces: Array.from({ length: 20 }, (_, q) => ORDER.indexOf(faces[q % n])), kind: bone ? 0 : d.kind === 'hero' ? 1 : 3, s: sc, c: rgb(d.color || '#7a3ff0'), x: sg * x, z: (bone ? (small > 5 ? (i < cols ? 1.14 : .36) : 1.08) : small > 5 ? -.74 : -.46) + (i % 2 ? .06 : -.04), yaw: (Math.random() - .5) * .4, ax: (() => { const q = [Math.random() - .5, (Math.random() - .5) * .5, -sg * .9], l = Math.hypot(...q); return q.map(v => v / l); })(), turns: (2 + Math.random()) * Math.PI * 2, rest: Math.random() * 6, sg, state: 0, t0: 0 }); }); });
     const ms = 1150 / fast; let hover = -1;
     const land = d => { d.state = 2; opt.onLand && opt.onLand(d.side, d.i); if (D.every(q => q.side !== d.side || q.state === 2)) opt.onSide && opt.onSide(d.side); };
     function pose(d, now) {
@@ -129,7 +129,7 @@
     const find = ev => { const r = canvas.getBoundingClientRect(), mx = (ev.clientX - r.left) / r.width * 2 - 1, my = 1 - (ev.clientY - r.top) / r.height * 2; let best = -1, bd = 1; D.forEach((d, i) => { const q = [0, 1, 3].map(k => view[k] * d.x + view[4 + k] * d.rest0 + view[8 + k] * d.z + view[12 + k]), e = Math.hypot(q[0] / q[2] - mx, (q[1] / q[2] - my) / as) * hw / (d.n === 6 ? .6 * d.s : .85); if (d.side === opt.hot && !d.state && e < bd) { bd = e; best = i; } }); return best; };
     canvas.onmousemove = ev => { hover = find(ev); canvas.style.cursor = hover >= 0 ? 'pointer' : ''; };
     canvas.onclick = ev => { const i = find(ev); if (i >= 0) { roll(D[i]); opt.onPick && opt.onPick(); } };
-    return { rollAll(k) { const L = D.filter(d => d.side === k && !d.state); L.forEach((d, i) => setTimeout(() => roll(d), calm ? 0 : i * 110 / fast)); if (!D.some(d => d.side === k)) opt.onSide && opt.onSide(k); }, stop() { dead = true; } };
+    return { rollAll(k) { const L = D.filter(d => d.side === k && !d.state); L.forEach((d, i) => setTimeout(() => roll(d), calm ? 0 : i * Math.min(110, 900 / L.length) / fast)); if (!D.some(d => d.side === k)) opt.onSide && opt.onSide(k); }, stop() { dead = true; } };
   }
   root.SEPH.dice3d = { tray };
 })(window);

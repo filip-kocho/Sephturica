@@ -4,9 +4,50 @@ Your rulebook (`SEPHTURICA.docx`) is the source. This file lists every rule I ch
 
 **To play:** open `index.html` in a browser. No installation or internet is needed.
 
+## Version 22: full Towers, an endless Conclave, the Catalog
+- **Patterns are full Towers of 6 tiles.** Every picture shows all six hexes. Grey = any colour. The rules are the same: a Tower with an empty slot never raises a building.
+- **The Conclave never runs out.** It always shows 3 Acolytes, 2 Masters and 1 Relic. When a deck is empty, a new set with one of each of its designs is shuffled in (`refill` in engine.js, `s.extra` counts these tiles). Before, there were 22 Acolytes and 14 Masters, while one game used up to 44 and 14.
+- **For the printed game:** pack at least 4 copies of each Acolyte and 2 of each Master, and shuffle sacrificed Conclave tiles back when a deck runs out.
+- **+1 Action and +1 Draw are immediate:** they happen the moment the tile is played (or sacrificed), before its other effects, and count in the current turn (`atOnce` in engine.js).
+- **Catalog** button (title screen, top bar and Menu): all Heroes with their own hexes, Monsters, basic hexes, Conclave hexes, patterns and buildings, tokens, figures and dice, and Realms. Code: `js/catalog.js`. Its text comes from data.js.
+
+## Version 21: patterns raise buildings, and Dragons
+- **Buildings come only from Tower Patterns.** They replace the old pattern rewards. The Tower is a blueprint: rivals see what you plan.
+
+| Pattern | Building | Effect |
+|---|---|---|
+| Council | Watchtower | +2 Strength when defending the hex or its Nexus (once, even with two) |
+| Three Pairs | Shrine | +1 Aether at the start of the turn |
+| Mirror | Gate | March between the Gate and any of your castles or other Gates as if they were neighbours |
+| Crown | Hideout | Rivals see a question mark instead of your Group on the hex and on its Nexus, unless their Spy is in that hex |
+| Dominion | Temple | 1 Sigil when the pattern is completed |
+
+- **Where:** any free hex around a Nexus the player has: no rival, no building, no secret token. No limit for a player. Without a place, or if the player prefers, 2 Aether instead. (First version: beside the Hero. Only 4 in 10 patterns found a place.)
+- **Whose:** the player standing on it. While it is empty, whoever has the Nexus of that Realm. So a Nexus is worth more with every building around it.
+- `C.pactHero` can limit the armies Thorne places on the hex of the Hero with one recruitment (0 = no limit).
+- A poisoned Hideout may be empty. The computer does not see into a Hideout: it plans as if 4 armies stood there.
+- Engine: pending step and action `build`, state `s.b` (the building of each hex).
+- **Dragons are only figures.** Every 5 armies in a hex are shown as one Dragon, so a hex holds up to 15 armies (3 Dragons). They roll 5 dice each and march like 5 armies. Losses are exchanged: a Dragon that loses an army becomes 4 armies. The state stores only the number of armies.
+- Rule checks: `node tests/buildings.js`.
+- **Ishara:** one +2 face of her die became +1, because she won too often.
+
+## Version 20: Monsters in any Group, patterns as Towers
+- **Monsters** may be summoned into any of your Groups, with or without the Hero. Limits stay: 2 Monsters per Group, one summon each turn, and the Nexus number for each Tier.
+- **Patterns** are drawn as small Towers. Bright hexes are placed tiles, outlined hexes are what is still needed in the likeliest colours, a dot is any tile, and a grey Tower is no longer possible. The engine function is `plans`.
+
+Balance after the Monster change (210 computer games per player count; a gap of about 8 to 13 points can be chance):
+2 players: Nyxara 46, Thorne 48, Kael 38, Sera 46, Ishara 70, Morgha 46, Brannoc 61. 3 players: 32, 29, 32, 30, 38, 30, 42. 4 players: 18, 30, 14, 30, 36, 24, 21.
+Seats 46/54, 36/37/27, 29/28/27/17. Attacker wins 77-79%. Median rounds 18, 16, 15. Nexus wins 5, 6, 17%.
+
+## Version 19: secret tokens on the odd hexes
+- **Where:** the 14 tokens are placed before the game starts, one on each of the two hexes of a Realm that have a different terrain. The contents stay random. Before, the places were random too.
+- **Why:** the odd hexes now have a purpose, and players can read the map at a glance. The two tokens of a Realm always lie side by side, beside its Nexus.
+- **Looks:** real 3D tokens with a milled golden rim. The hidden face is an eye with a burning violet slit. Each secret has its own face: gem, crossed swords, crystals, claw marks, tunnel gate. A player who peeked sees that face on the map.
+- The models are `H.tok_...` in tools/figures.js.
+
 ## Version 18: buried secrets
 - **Why:** only the Nexuses mattered and nothing on the map was unknown. Secrets give every Realm two more places worth visiting, above all in the early game.
-- **14 face-down tokens**, two in each Realm, never on its Nexus: 5 Sigil shards, 3 Treasures, 2 Lost soldiers, 2 Wild beasts, 2 Old tunnels.
+- **14 face-down tokens**, two in each Realm (places: see Version 19): 5 Sigil shards, 3 Treasures, 2 Lost soldiers, 2 Wild beasts, 2 Old tunnels.
 - **The first Group to end a March on one reveals it.** Passing through, retreating, recruiting and returning to the map do not. Coming out of a tunnel does.
 - **Shards:** each gives 1 Æ, and 3 become 1 Sigil. **Treasure:** 3 Æ. **Soldiers:** 2 armies, if there is room. **Tunnel:** the whole Group may come out at any free hex without a Nexus.
 - **Beast:** Strength 2 and 2 white dice against the Hero's Strength and all the Group's dice. Only swords count, and a draw is enough. Win: 1 Sigil. Lose: 2 armies.
@@ -100,7 +141,7 @@ Choices I made to complete the rule:
 What I added to make it work:
 - A Group with no armies left and no Hero loses, whatever the totals. Its Monsters return to The Primal.
 - After a draw, the attacker retreats by the same choice.
-- A hex still holds 5 armies and 2 Monsters. Armies that do not fit at home are lost, and Monsters that do not fit return to The Primal.
+- A hex holds 5 armies (15 since Version 21) and 2 Monsters. Armies that do not fit at home are lost, and Monsters that do not fit return to The Primal.
 - Defeating a Hero no longer gives a second Sigil (`heroSigils`).
 - "One fewer Battle Die" (Frostmarch, Spies, Mammoth, Kraken) now removes one army die.
 
@@ -289,7 +330,7 @@ What I decided to make that work:
 
 **Sigils:** 1 for winning a battle. Targets: see Version 11.
 
-**Monsters:** at most 2 per Group. They join your Hero or a Nexus you hold, and can never be left alone.
+**Monsters:** at most 2 per Group. They join any of your Groups, with or without the Hero, and can never be left alone.
 
 **Spies:** 3 each. See Version 9.
 
@@ -299,30 +340,27 @@ What I decided to make that work:
 - **24 Conclave designs** on top of the four basic actions: 18 with two copies each, and six Relics with one. Fourteen signature hexes, two per Hero, never appear in the Conclave.
 
 ## Balance
-Measured for Version 18 (conquerable Homelands and buried secrets) with the computer playing itself on Standard length, 210 fresh games per player count. These are computer results, not proof of how people will play.
+Measured for Version 21 (buildings, and the weaker die of Ishara) with the computer playing itself on Standard length, 210 fresh games per player count. These are computer results, not proof of how people will play.
 
 | Win rate | 2 players | 3 players | 4 players |
 |---|---|---|---|
 | Even | 50% | 33% | 25% |
-| Nyxara | 57% | 34% | 14% |
-| Thorne | 44% | 34% | 30% |
-| Kael Vorn | 43% | 31% | 24% |
-| Sera Ashwind | 53% | 42% | 21% |
-| Ishara | 60% | 31% | 35% |
-| Morgha | 55% | 32% | 24% |
-| Brannoc | 36% | 28% | 28% |
-| Median rounds | 18 | 16 | 15 |
-| Won by holding Nexuses | 9% | 8% | 16% |
+| Nyxara | 59% | 39% | 23% |
+| Thorne | 48% | 34% | 31% |
+| Kael Vorn | 41% | 43% | 24% |
+| Sera Ashwind | 46% | 29% | 25% |
+| Ishara | 56% | 30% | 21% |
+| Morgha | 55% | 26% | 25% |
+| Brannoc | 44% | 31% | 26% |
+| Median rounds | 17 | 16 | 14 |
+| Won by holding Nexuses | 7% | 4% | 17% |
 
 Things to watch with real players:
 - Each Hero played only part of these games, so a gap of about 8 to 13 points can still be chance.
-- Ishara won 60 to 65% with 2 players in the last three tests. That is probably real. Her 54% with 3 players in Version 16 did not return (31%).
-- Nyxara is low with 4 players again: 14%, after 22% in Version 16.
-- Brannoc won 36% with 2 players, after 41% in Version 16.
-- The attacker wins 78–80% of battles.
-- Holding Nexuses wins 16% of games with 4 players. In Version 15 it was 6%.
+- Win rate by seat: 52/48 with 2 players, 35/33/31 with 3, 25/29/26/20 with 4.
+- The attacker wins 77-79% of battles.
+- The computer builds 2 to 4 Shrines per game, under 1 Watchtower or Hideout, and almost no Gates. One Gate alone does nothing.
 - In an earlier test, 1 of 630 games had no winner after 60 rounds. A rare stalemate is possible.
-- Win rate by seat: 46/54 with 2 players, 36/35/29 with 3, 25/27/24/24 with 4.
 
 ## Files
 - Before publishing an update, raise every `v=` number in `index.html` by one. Otherwise returning visitors can get a mix of old and new files for 10 minutes

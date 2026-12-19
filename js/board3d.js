@@ -168,17 +168,19 @@
   const SA = .58, SH = .74, SM = id => [.6, .64, .7][id < 5 ? 0 : id < 10 ? 1 : 2];
   function stand(f, faction, c) {
     const out = [], n = f.a, side = f.h || f.m.length, add = (k, m, x, z, s) => out.push({ k, m, x, z, s, c, yaw: (rnd(x * 9, z * 7 + n) - .5) * .5 });
-    if (n) { const row = side ? Array.from({ length: n }, (_, i) => [(i - (n - 1) / 2) * (n > 3 ? .255 : .31), n > 3 ? (i % 2 ? .42 : .6) : .5]) : ARMY[n] || ARMY[5]; row.forEach((p, i) => add('a' + i, 'army_' + faction, p[0], p[1], SA)); }
-    const two = f.m.length > 1; f.m.forEach((id, i) => add('m' + id, 'm' + id, two ? (i ? .46 : -.46) : f.h ? -.36 : 0, two ? -.1 : -.04, SM(id)));
-    if (f.h) add('h', 'hero_' + faction, f.m.length === 1 ? .42 : 0, two ? .12 : f.m.length ? .02 : .02, SH);
+    const big = Math.floor(n / 5), few = n % 5, back = big && side ? -.3 : 0;      // every 5 armies are one Dragon
+    if (big) { const sc = side ? .6 : big > 1 ? .68 : few ? .74 : .86, z = side ? .26 : few ? -.2 : .08; for (let i = 0; i < big; i++) out.push({ k: 'd' + i, m: 'dragon', x: (i - (big - 1) / 2) * (big > 2 ? .5 : .62), z: z + (big > 2 && i === 1 ? -.14 : 0), s: sc, c, yaw: (i - (big - 1) / 2) * .25 }); }
+    if (few) { const row = side || big ? Array.from({ length: few }, (_, i) => [(i - (few - 1) / 2) * (few > 3 ? .255 : .31), big ? .6 : few > 3 ? (i % 2 ? .42 : .6) : .5]) : ARMY[few]; row.forEach((p, i) => add('a' + i, 'army_' + faction, p[0], p[1], big ? .46 : SA)); }
+    const two = f.m.length > 1; f.m.forEach((id, i) => add('m' + id, 'm' + id, two ? (i ? .46 : -.46) : f.h ? -.36 : 0, (two ? -.1 : -.04) + back, SM(id)));
+    if (f.h) add('h', 'hero_' + faction, f.m.length === 1 ? .42 : 0, (two ? .12 : .02) + back, SH);
     return out;
   }
 
   /* ================= the board ================= */
   function board(canvas, state, facOf, onCamera) {
     const R = core(canvas, 2048); if (!R) return null;
-    let cam = { yaw: 0, pitch: .84, zoom: 1, x: 0, z: 0 }, W = 1, H = 1, view = null, dirty = 2, dead = false, ready = false, owners = [], marks = {}, movers = [], last = 0, slow = 0, dpr = Math.min(2, devicePixelRatio || 1), fit = 20, lift = 0, turned = false;
-    const castles = new Map(), figs = new Map(), fov = .46, time0 = performance.now(), props = [], kindOf = i => state.terr[i];
+    let cam = { yaw: 0, pitch: .84, zoom: 1, x: 0, z: 0 }, W = 1, H = 1, view = null, dirty = 2, dead = false, ready = false, owners = [], marks = {}, movers = [], last = 0, slow = 0, buried = [], dpr = Math.min(2, devicePixelRatio || 1), fit = 20, lift = 0, turned = false, built = [];
+    const castles = new Map(), houses = new Map(), figs = new Map(), fov = .46, time0 = performance.now(), props = [], kindOf = i => state.terr[i];
     R.raw('land', land(E.HEX.map((h, i) => [...at(i), KINDS.indexOf(kindOf(i))]), 1.16)); R.raw('edge', borders(-1)); const rule = Array(7).fill(-1);
     E.HEX.forEach((h, i) => { const [x, z] = at(i), k = kindOf(i), home = E.homeOwner(state, i), [big, small] = SCENE[k];
       const spots = EDGE.map((p, j) => [p, rnd(i, j)]).sort((a, b) => a[1] - b[1]).slice(0, h.nexus || home >= 0 ? 2 : 3); spots.forEach(([p, r], j) => { if (h.nexus && Math.abs(p[0]) < .1) return; const m = j || big === 'volcano' || big === 'peak' || big === 'dune' ? small : big; props.push({ m, nx: h.nexus ? i : -1, x: x + p[0] + (r - .5) * .08, z: z + p[1] + (r - .5) * .06, y: -.02, s: (SIZE[m] || .5) * (.8 + r * .4) * (m === 'dune' ? .4 : 1), yaw: r * 6 }); });
@@ -199,7 +201,7 @@
       for (const f of figs.values()) { const age = now - f.born; if (f.gone) { const k = clamp((now - f.gone) / 260, 0, 1); if (k >= 1) { figs.delete(f.key); moving = true; continue; } moving = true; list.push({ ...f, s: f.s * (1 - k), tilt: k * .9 }); continue; }
         let x = f.x, z = f.z; if (f.slide) { const k = ease(clamp((now - f.slide) / 280, 0, 1)); x = f.px + (f.x - f.px) * k; z = f.pz + (f.z - f.pz) * k; if (k < 1) moving = true; else f.slide = 0; f.cx = x; f.cz = z; }
         let y = 0, s = f.s; if (age < 420) { const k = clamp(age / 420, 0, 1); y = (1 - ease(k)) * 1.1; s *= ease(Math.min(1, k * 1.6)); moving = true; } list.push({ ...f, x, z, y, s, hot: f.hot ? .55 + .35 * Math.sin(t * 4) : 0 }); }
-      for (const p of props) { if (p.rise && p.y < -.01) { p.y = Math.min(-.01, p.y + (.03 - p.y) * .09); moving = true; } if (p.open !== undefined) { const to = owners[p.open] >= 0 ? 0 : p.full; if (Math.abs(p.s - to) > .005) { p.s += (to - p.s) * .2; moving = true; } else p.s = to; } list.push(p); }
+      for (const p of props) { if (p.rise && p.y < -.01) { p.y = Math.min(-.01, p.y + (.03 - p.y) * .09); moving = true; } if (p.open !== undefined) { const to = owners[p.open] >= 0 || buried[p.open] || built[p.open] ? 0 : p.full; if (Math.abs(p.s - to) > .005) { p.s += (to - p.s) * .2; moving = true; } else p.s = to; } list.push(p); }
       for (const m of movers) { const n = m.path.length - 1, k = clamp((now - m.t0) / m.ms, 0, 1) * (n - (m.stop || 0)), a = Math.min(n - 1, Math.floor(k)), u = k - a, A0 = at(m.path[a]), B0 = at(m.path[a + 1]), dx = B0[0] - A0[0], dz = B0[1] - A0[1], yaw = Math.atan2(dx, dz); for (const f of m.figs) list.push({ ...f, x: A0[0] + dx * u + f.x, z: A0[1] + dz * u + f.z, y: Math.abs(Math.sin(u * Math.PI * 2 + (f.x * 3))) * .12 * (k >= n - (m.stop || 0) ? 0 : 1) + Math.sin(u * Math.PI) * .12, yaw: yaw * .75 }); if (now - m.t0 >= m.ms && m.done) { const d = m.done; m.done = null; d(); } }
       const still = !moving && !dirty, busy = !still || turned; turned = false; if (!busy && (calm || slow > 3 || now - last < 48 || document.querySelector('#modal.on'))) return; const gap = now - last; last = now;
       if (busy && gap > 70 && gap < 400) { if (++slow === 12 && dpr > 1) { dpr = 1; slow = 0; resize(); } } else if (slow && gap < 40) slow -= .25;
@@ -215,20 +217,28 @@
     const api = {
       at, point, stop, project: i => corner0(i), get cam() { return cam; },
       // show a state; figures that appear drop in, figures that leave shrink away
-      sync(S) {
+      // secrets: for each hex the token face to show, or nothing
+      sync(S, secrets) {
         E.NEXUS.forEach(n => { const p = E.castleOf(S, n), old = castles.get(n); if (p < 0 ? old === undefined : old === p) return; const [x, z] = at(n);      // the castle ring closes around the whole Nexus hex
           for (let i = props.length; i--;) if (props[i].nx === n || props[i].castle === n) props.splice(i, 1);
           if (p < 0) castles.delete(n); else { castles.set(n, p); props.push({ m: 'castle', castle: n, x, z, y: first || calm || old !== undefined ? -.01 : -.5, rise: 1, s: 1, yaw: 0, c: rgb(facOf(p).color) }); } dirty = 2; });
         for (let r = 0; r < 7; r++) { const o = E.ruler(S, r); if (o !== rule[r]) { rule[r] = o; if (o >= 0) R.raw('rule' + r, borders(r, rgb(facOf(o).color).map(v => v * v * .8))); dirty = 2; } }
-        const now = performance.now(), want = new Set(); owners = S.hex.map(h => h.o);
+        const now = performance.now(), want = new Set(); built = (S.b || []).slice();
+        // a building stands at the back of its hex, in the colour of whoever holds it or has its Nexus; grey when nobody does
+        built.forEach((b, i) => { const o = S.hex[i].o, w = b ? E.buildOwner(S, i) : -1, id = b ? b + o + '/' + w : '', old = houses.get(i); if ((old || '') === id) return; for (let k = props.length; k--;) if (props[k].house === i) props.splice(k, 1); dirty = 2; if (!b) return houses.delete(i); houses.set(i, id); const [x, z] = at(i);
+          props.push({ m: 'b_' + b, house: i, x: x + (o < 0 ? 0 : .4), z: z + (o < 0 ? .02 : -.2), y: first || calm || (old && old.startsWith(b)) ? -.01 : -.5, rise: 1, s: o < 0 ? 1 : .86, yaw: o < 0 ? 0 : -.2, c: w < 0 ? [.62, .6, .64] : rgb(facOf(w).color) }); });
+        for (const i of houses.keys()) if (!built[i]) { for (let k = props.length; k--;) if (props[k].house === i) props.splice(k, 1); houses.delete(i); dirty = 2; }
+        owners = S.hex.map(h => h.o); buried = secrets || [];
+        // a secret token lies in the middle of a free hex, and behind the figures of a Group
+        buried.forEach((k, i) => { if (!k) return; const key = 'tok' + i + k, held = owners[i] >= 0, [x, z] = at(i), nx = x + (held ? -.42 : 0), nz = z + (held ? -.34 : .06), old = figs.get(key); want.add(key); if (old && !old.gone) { if (Math.abs(old.x - nx) > .001) { old.px = old.x; old.pz = old.z; old.slide = now; old.x = nx; old.z = nz; old.s = held ? .8 : 1.12; } return; } figs.set(key, { key, k: 'tok', hex: -1, m: 'tok_' + k, x: nx, z: nz, s: held ? .8 : 1.12, yaw: 0, c: [1, 1, 1], born: first || calm ? -1e9 : now }); });
         S.hex.forEach((h, i) => { if (h.o < 0) return; const F = facOf(h.o), [x, z] = at(i); for (const f of stand(h, F.key, rgb(F.color))) { const key = i + ':' + h.o + ':' + f.k; want.add(key); const old = figs.get(key), nx = x + f.x, nz = z + f.z; if (old && !old.gone) { if (Math.abs(old.x - nx) + Math.abs(old.z - nz) > .001) { old.px = old.cx === undefined ? old.x : old.cx; old.pz = old.cz === undefined ? old.z : old.cz; old.slide = now; old.x = nx; old.z = nz; } continue; } figs.set(key, { ...f, key, hex: i, x: nx, z: nz, born: first || calm || arrived === i ? -1e9 : now }); } });
         for (const f of figs.values()) if (!want.has(f.key) && !f.gone) f.gone = calm || f.hex === arrived ? -1e9 : now; first = false; arrived = null; movers = []; dirty = 2;
       },
-      mark(m, hot) { marks = m || {}; for (const f of figs.values()) f.hot = hot && f.hex === hot.hex && (f.k === 'h' ? hot.f.h : f.k[0] === 'm' ? hot.f.m.includes(+f.k.slice(1)) : +f.k.slice(1) < hot.f.a); turned = true; },
+      mark(m, hot) { marks = m || {}; for (const f of figs.values()) f.hot = hot && f.hex === hot.hex && (f.k === 'h' ? hot.f.h : f.k[0] === 'm' ? hot.f.m.includes(+f.k.slice(1)) : f.k[0] === 'd' ? +f.k.slice(1) * 5 < hot.f.a : +f.k.slice(1) < hot.f.a % 5); turned = true; },
       // walk a force along a path; with short=true it stops at the edge of the last hex, ready to fight
       move(path, f, owner, ms, short) {
-        const F = facOf(owner), src = [...figs.values()].filter(q => q.hex === path[0] && !q.gone), take = k => { const q = src.filter(k); return q[q.length - 1]; };
-        for (let i = 0; i < f.a; i++) { const q = take(q => q.k[0] === 'a' && figs.has(q.key)); if (q) { figs.delete(q.key); src.splice(src.indexOf(q), 1); } } if (f.h) figs.delete(path[0] + ':' + owner + ':h'); f.m.forEach(id => figs.delete(path[0] + ':' + owner + ':m' + id));
+        const F = facOf(owner), src = [...figs.values()].filter(q => q.hex === path[0] && !q.gone && (q.k[0] === 'a' || q.k[0] === 'd')), stay = src.reduce((t, q) => t + (q.k[0] === 'd' ? 5 : 1), 0) - f.a;
+        for (const q of src) if (+q.k.slice(1) >= (q.k[0] === 'd' ? Math.floor(stay / 5) : stay % 5)) figs.delete(q.key); if (f.h) figs.delete(path[0] + ':' + owner + ':h'); f.m.forEach(id => figs.delete(path[0] + ':' + owner + ':m' + id));
         return new Promise(done => { movers = [{ path, figs: stand(f, F.key, rgb(F.color)), t0: performance.now(), ms, stop: short ? .42 : 0, done }]; arrived = short ? null : path[path.length - 1]; setTimeout(done, ms + 500); });
       },
       turn(dx, dy) { cam.yaw -= dx * .006; cam.pitch = clamp(cam.pitch + dy * .005, .45, 1.45); if (cam.zoom <= 1) refit(); aim(); },
@@ -255,11 +265,15 @@
   // two groups face each other on the terrain they fight for
   function duel(canvas, b, facOf) {
     let done = false, t0 = performance.now(); const ctx = canvas.getContext('2d'), k = KINDS.indexOf(b.kind), px = Math.min(2, devicePixelRatio || 1), W = canvas.width = Math.round(canvas.clientWidth * px), H = canvas.height = Math.round(canvas.clientHeight * px), ctl = { finish() { done = true; t0 = performance.now(); } }; if (!W || !H) return ctl;
-    const line = (X, s) => { const F = facOf(X.p), out = [], c = rgb(F.color), yaw = -s * 1.15; for (let i = 0; i < X.a; i++) out.push({ m: 'army_' + F.key, x: s * (.5 + (i % 2) * .36), z: .62 - i * .31, s: .68, c, yaw, n: i, lost: X.loss || 0 }); if (X.h) out.push({ m: 'hero_' + F.key, x: s * 1.28, z: .34, s: .92, c, yaw }); X.m.forEach((id, i) => out.push({ m: 'm' + id, x: s * (X.h || i ? 1.5 : 1.35), z: X.h ? -.42 - i * .5 : -.05 - i * .7, s: .86, c, yaw })); return out; };
+    const line = (X, s) => { const F = facOf(X.p), out = [], c = rgb(F.color), yaw = -s * 1.15; const left = X.a - (X.loss || 0), big = Math.floor(X.a / 5), wide = big ? .52 : 0;
+      // losses are exchanged: a Dragon that breaks leaves the armies that are still alive
+      for (let i = 0; i < big; i++) out.push({ m: 'dragon', x: s * (.62 + (i % 2) * .16), z: .52 - i * .58, s: .8, c, yaw, n: 0, lost: i >= Math.floor(left / 5) ? 1 : 0, gone: 1 });
+      for (let i = 0; i < 4; i++) { const was = i < X.a % 5, will = i < left % 5; if (was || will) out.push({ m: 'army_' + F.key, x: s * (.5 + wide * 1.15 + (i % 2) * .36), z: .62 - i * .31, s: .68, c, yaw, n: 0, lost: will ? 0 : 1, fresh: was ? 0 : 1 }); }
+      if (X.h) out.push({ m: 'hero_' + F.key, x: s * (1.28 + wide), z: .34, s: .92, c, yaw }); X.m.forEach((id, i) => out.push({ m: 'm' + id, x: s * ((X.h || i ? 1.5 : 1.35) + wide), z: X.h ? -.42 - i * .5 : -.05 - i * .7, s: .86, c, yaw })); return out; };
     const A0 = line(b.at, -1), B0 = line(b.df, 1);
     load().then(() => { const R = getStudio(), n = 'duel' + k; (function fr(now) {
       if (!canvas.isConnected) return; const t = (now - t0) / 1000, p = calm ? 1 : clamp(t / .6, 0, 1), figs = []; if (!R.has(n)) R.raw(n, land([[-.866, 0, k], [.866, 0, k]], 1.1)); figs.push({ m: n, x: 0, z: 0, s: 1.12 });
-      [[A0, -1, 'at'], [B0, 1, 'df']].forEach(([L, s, w]) => { const lost = done && b.result !== 'tie' && b.result !== w; L.forEach((f, i) => { const q = { ...f }; if (!done) { const j = calm ? 0 : Math.abs(Math.sin(t * 9 + i * 1.7)); q.x += s * (.55 * (1 - ease(p)) - j * .05); q.y = j * .07; } else if (f.n < f.lost) { q.tilt = -ease(p) * 1.45; q.y = .05 * p; } else { if (lost) q.x += s * .22 * ease(p); else if (b.result === w) q.y = calm ? 0 : Math.abs(Math.sin(Math.min(t, 1.2) * 7.8 + i)) * .1; } figs.push(q); }); });
+      [[A0, -1, 'at'], [B0, 1, 'df']].forEach(([L, s, w]) => { const lost = done && b.result !== 'tie' && b.result !== w; L.forEach((f, i) => { const q = { ...f }; if (f.fresh) q.s = done ? f.s * ease(p) : 0; if (!done) { const j = calm ? 0 : Math.abs(Math.sin(t * 9 + i * 1.7)); q.x += s * (.55 * (1 - ease(p)) - j * .05); q.y = j * .07; } else if (f.n < f.lost) { q.tilt = -ease(p) * (f.gone ? .6 : 1.45); q.y = .05 * p; if (f.gone) q.s = f.s * (1 - ease(p)); } else { if (lost) q.x += s * .22 * ease(p); else if (b.result === w) q.y = calm ? 0 : Math.abs(Math.sin(Math.min(t, 1.2) * 7.8 + i)) * .1; } figs.push(q); }); });
       const c = camera([0, .22, 0], 0, .5, 6 * Math.max(1, 2.35 / (W / H)), .42, W / H); size(W, H); R.draw({ figs, view: c.m, eye: c.eye, radius: 3.2, time: t, landShadow: false }); ctx.clearRect(0, 0, W, H); ctx.drawImage(sc, 0, 0); requestAnimationFrame(fr);
     })(performance.now()); });
     return ctl;

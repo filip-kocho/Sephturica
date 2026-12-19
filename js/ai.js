@@ -13,7 +13,7 @@
 
   function power(s, i) {
     const h = s.hex[i]; if (h.o < 0) return 0;
-    return h.a * 0.95 + (h.h ? D.FACTIONS[s.P[h.o].faction].strength + 1 : 0) + h.m.reduce((t, id) => t + D.MONSTERS[id].tier * 0.6 + 1, 0) + (E.HEX[i].nexus ? C.nexusDefense * 0.5 : 0);
+    return h.a * 0.95 + (h.h ? D.FACTIONS[s.P[h.o].faction].strength + 1 : 0) + h.m.reduce((t, id) => t + D.MONSTERS[id].tier * 0.6 + 1, 0) + (E.HEX[i].nexus ? C.nexusDefense * 0.5 : 0) + (E.covered(s, i, 'tower') ? C.watchStrength : 0);
   }
   function sideScore(s, p) {
     const P = s.P[p]; let v = 0;
@@ -25,7 +25,7 @@
     const open = s.round >= C.homeTruce;      // from now on Homelands need defenders
     if (P.home >= 0 && !P.lost && s.hex[P.home].o !== p) { const near = open ? s.hex.reduce((m, h, i) => (h.o >= 0 && h.o !== p ? Math.min(m, E.DIST[i][P.home]) : m), 9) : 9; v += near > 3 ? 4 : near > 1 ? 2 : 0; }
     if (P.lost) v -= 3; if (P.exile) v -= 8; if (P.home >= 0 && !E.castles(s, p).length) v -= 8;
-    let nx = 0;
+    let nx = 0, gates = 0;
     const foes = []; s.hex.forEach((h, i) => { if (h.o >= 0 && h.o !== p) foes.push([i, power(s, i)]); });
     s.hex.forEach((h, i) => {
       if (h.s.includes(p)) v += h.o < 0 ? 0.1 : E.HEX[i].nexus ? 2.2 : (P.faction === 'covenant' ? 2.6 : 0.7) + (h.h ? 0.5 : 0);
@@ -43,6 +43,7 @@
       }
       if (h.h && !home) v += 1;
     });
+    for (const i of E.buildings(s, p)) { const b = s.b[i], n = E.HEX[i].realm * 7; v += (C.aiBuild || { shrine: 4.5, tower: 1.8, hideout: 1.6, gate: 1.6, temple: 0 })[b] + (b === 'gate' && ++gates > 1 ? 2 : 0) + (s.hex[n].o === p && b !== 'shrine' && b !== 'temple' && s.hex[n].h ? 0.5 : 0); if (b === 'tower' || b === 'hideout') for (const j of E.NB[n]) if (j !== i && s.b[j] === b) v -= 0.8; }      // a second one beside the same Nexus adds little
     // buried secrets: shards, those it has looked at, and those within reach of its Groups
     v += (P.shards || 0) * 3;
     (s.tok || []).forEach((t, i) => { if (!t) return; let d = 9; s.hex.forEach((h, j) => { if (h.o === p) d = Math.min(d, E.DIST[i][j]); }); if (t.seen.includes(p)) v += d <= 3 ? 0.5 : 0.2; if (d <= 2) v += t.k === 'beast' ? 0 : d === 1 ? 0.5 : 0.25; });
@@ -85,6 +86,7 @@
     } else if (e.k === 'recruit') E.recruitSpots(s, p, e).forEach(hex => { A.push({ t: 'recruit', hex, n: e.n }); if (e.n > 2) A.push({ t: 'recruit', hex, n: 2 }); });
     else if (e.k === 'spy') { const o = E.spyOptions(s, p); o.place.filter(i => s.P[p].faction === 'covenant' || E.HEX[i].nexus || s.hex[i].h || s.hex[i].a > 2).forEach(to => A.push({ t: 'spy', op: 'place', to })); o.remove.forEach(to => A.push({ t: 'spy', op: 'remove', to })); [...new Map(o.peek.map(i => [E.HEX[i].realm, i])).values()].forEach(to => A.push({ t: 'spy', op: 'peek', to }));
       const idle = o.from.filter(i => !(E.HEX[i].nexus && s.hex[i].o >= 0)).slice(0, 2); for (const from of idle) o.to.filter(i => E.HEX[i].nexus).forEach(to => A.push({ t: 'spy', op: 'move', from, to })); }
+    else if (e.k === 'build') E.buildSpots(s, p).forEach(hex => A.push({ t: 'build', hex }));
     else if (e.k === 'tunnel') E.tunnelSpots(s, e.from).forEach(to => A.push({ t: 'tunnel', to }));
     else if (e.k === 'kill') E.killTargets(s, p).forEach(hex => A.push({ t: 'kill', hex }));
     return A;
@@ -112,7 +114,7 @@
     return best;
   }
   // Tower Patterns: what each is worth, and the average worth of a Tower that is still being filled
-  const PATTERN = { council: 1.3, pairs: 3.2, mirror: 2.6, crown: 4.5, dominion: 11 };
+  const PATTERN = { council: 1.8, pairs: 3.8, mirror: 2.6, crown: 2.2, dominion: 12 };
   const hope = new Map();
   function patternHope(P, slot, card) {
     const c = E.colours(P); c[slot] = E.suitOf(card); const left = c.filter(x => !x).length; if (left > 4) return 0;

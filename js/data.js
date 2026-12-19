@@ -18,12 +18,14 @@
     startArmies: 0,          // the game starts with a lone Hero on the Nexus you choose
     factionAether: { covenant: 2 },       // extra or missing starting Aether by faction
     neutralCentre: 1,        // 1 = nobody may settle on the central Nexus
-    secrets: { shard: 5, treasure: 3, soldiers: 2, beast: 2, tunnel: 2 },   // the 14 face-down tokens: 2 in each Realm, never on its Nexus
+    noBuild: 2, watchStrength: 2, shrineAether: 1, hideGuess: 4,      // buildings a Hero can raise: \u00c6 when there is no place to build, Watchtower, Shrine
+    secrets: { shard: 5, treasure: 3, soldiers: 2, beast: 2, tunnel: 2 },   // the 14 face-down tokens: one on each hex whose terrain differs from its Realm
     treasureAether: 3, soldierArmies: 2, shardAether: 1, shardsPerSigil: 3,
     beastStrength: 2, beastDice: 2, beastLoss: 2,      // the wild beast: its Strength, its dice, and the armies it kills when it wins
     homeTruce: 3,            // rounds in which no rival may enter a Homeland
     rallyArmies: 2,          // armies a player without any castle has at least, at the start of a turn
-    maxArmies: 5,
+    pactHero: 0,      // most armies that Living March places on the hex of the Hero with one recruitment; 0 = no limit
+    maxArmies: 15, dragon: 5,      // every 5 armies in a hex are shown as one Dragon
     maxMonsters: 2,          // per group
     spies: 3,
     nexusDefense: 2,         // Strength bonus for whoever defends a Nexus
@@ -72,7 +74,7 @@
       strength: 1, die: [0, 0, 1, 2, 'HD', 'DD'], short: 'Hero\u2019s Group marches +1 hex (\u22122 Strength if that hex starts a battle)' },
     sunspire: { name: 'Sunspire Court', hero: 'Ishara', title: 'the Sunseer', color: '#ffd84d', dark: '#6b4d08',
       power: 'Golden Tongue', text: 'Whenever you sacrifice tiles in a Rite, you may buy 1 extra tile from the Conclave that turn.',
-      strength: 2, die: [1, 1, 2, 2, 2, 'HD'], short: '1 extra Conclave purchase when you sacrifice' },
+      strength: 2, die: [1, 1, 1, 2, 2, 'HD'], short: '1 extra Conclave purchase when you sacrifice' },
     mirekin: { name: 'Mirekin', hero: 'Morgha', title: 'the Beastcaller', color: '#2fc9b8', dark: '#0b4a45',
       power: 'Beastbond', text: 'Monsters cost you 1 \u00c6 less. Each Monster that fights beside your Hero gives +1 Strength. Your Hero has Strength 3.',
       strength: 3, die: [0, 1, 1, 2, 'D', 'DD'], short: 'Monsters cost 1 \u00c6 less, +1 Strength each beside the Hero' },
@@ -82,6 +84,14 @@
   };
 
   // what a buried secret can be
+  // what a completed Tower Pattern raises, beside a Nexus. It serves whoever stands on it; while it is empty, whoever has that Nexus
+  const BUILDINGS = {
+    tower: { name: 'Watchtower', text: `+${CONFIG.watchStrength} Strength when you defend this hex or its Nexus.` },
+    shrine: { name: 'Shrine', text: `+${CONFIG.shrineAether} \u00c6 at the start of your turn.` },
+    gate: { name: 'Gate', text: 'March between this hex and any of your castles or other Gates as if they were neighbours.' },
+    hideout: { name: 'Hideout', text: 'Rivals cannot see your Group here or on its Nexus, unless they have a Spy in that hex.' },
+    temple: { name: 'Temple', text: 'You gain 1 Sigil when you complete the pattern.' },
+  };
   const SECRETS = {
     treasure: { name: 'Treasure', text: `Gain ${CONFIG.treasureAether} \u00c6.` },
     soldiers: { name: 'Lost soldiers', text: `${CONFIG.soldierArmies} armies join your Group, if there is room.` },
@@ -208,6 +218,7 @@
         case 'deal': out.push('Your next Conclave tile costs ' + e.n + ' \u00c6 less'); break;
         case 'steal': out.push('Steal ' + e.n + ' \u00c6 from the richest rival'); break;
         case 'muster': out.push('Gain ' + e.n + ' free ' + (e.n === 1 ? 'army' : 'armies') + ' at one of your castles'); break;
+        case 'build': out.push('Build a ' + BUILDINGS[e.b].name); break;
         case 'draw': out.push('+' + e.n + ' Draw'); break;
         case 'sigil': out.push('Gain ' + plural(e.n, 'Sigil') + (e.spies ? ' if ' + e.spies + ' Spies are placed' : '')); break;
         case 'ward': out.push('+' + e.n + ' Strength defending until your next turn'); break;
@@ -248,13 +259,13 @@
 
   // Tower Patterns: checked when a full Tower begins its Rite. c holds the six colours: slots 0-2 at the bottom, 3-4 in the middle, 5 on top
   const kinds = c => Object.values(c.reduce((t, x) => { t[x] = (t[x] || 0) + 1; return t; }, {}));
-  const CROWN = { march: [m(2, { atk: 1 })], recruit: [free(3)], gather: [ae(5)], spy: [sp(0), sp(0)] };
   const PATTERNS = [
-    { id: 'council',  name: 'Council',     text: 'All four colours', test: c => kinds(c).length === 4, gain: () => [draw(1)] },
-    { id: 'pairs',    name: 'Three Pairs', text: 'Three colours, two tiles of each', test: c => kinds(c).join() === '2,2,2', gain: () => [ae(4)] },
-    { id: 'mirror',   name: 'Mirror',      text: 'The two bottom corners share a colour, and so do the two middle tiles', test: c => c[0] === c[2] && c[3] === c[4], gain: () => [draw(2)] },
-    { id: 'crown',    name: 'Crown',       text: 'The top three tiles are one colour', test: c => c[3] === c[4] && c[4] === c[5], gain: c => CROWN[c[5]] },
-    { id: 'dominion', name: 'Dominion',    text: 'Five or six tiles of one colour', test: c => Math.max(...kinds(c)) >= 5, gain: () => [sig(1)] },
+    // A pattern needs a full Tower of 6 tiles. show: one example, * = any colour, drawn grey
+    { id: 'council',  show: ['march', 'recruit', 'gather', 'spy', '*', '*'], name: 'Council',     text: 'All four colours, in any places. The other two tiles can be any colour', test: c => kinds(c).length === 4, build: 'tower', gain: () => [{ k: 'build', b: 'tower' }] },
+    { id: 'pairs',    show: ['recruit', 'recruit', 'march', 'gather', 'march', 'gather'], name: 'Three Pairs', text: 'Three colours, two tiles of each, in any places', test: c => kinds(c).join() === '2,2,2', build: 'shrine', gain: () => [{ k: 'build', b: 'shrine' }] },
+    { id: 'mirror',   show: ['recruit', '*', 'recruit', 'march', 'march', '*'], name: 'Mirror',      text: 'The two bottom corners share a colour, and so do the two middle tiles. The other two can be any colour', test: c => c[0] === c[2] && c[3] === c[4], build: 'gate', gain: () => [{ k: 'build', b: 'gate' }] },
+    { id: 'crown',    show: ['*', '*', '*', 'gather', 'gather', 'gather'], name: 'Crown',       text: 'The top three tiles share a colour. The bottom row can be any colour', test: c => c[3] === c[4] && c[4] === c[5], build: 'hideout', gain: () => [{ k: 'build', b: 'hideout' }] },
+    { id: 'dominion', show: ['spy', 'spy', 'spy', 'spy', 'spy', '*'], name: 'Dominion',    text: 'Five tiles of one colour, in any places. The last one can be any colour', test: c => Math.max(...kinds(c)) >= 5, build: 'temple', gain: () => [sig(1), { k: 'build', b: 'temple' }] },
   ];
 
   // how a Monster behaves on the Primal Time Track
@@ -264,6 +275,6 @@
   const paceOf = M => PACE[Object.keys(M.pace)[0]];
 
   root.SEPH = root.SEPH || {};
-  root.SEPH.data = { SECRETS, CONFIG, hits, deaths, BATTLE_DIE, VOID_DIE, TERRAIN, FACTIONS, SUITS, CARDS, RANKS, MONSTERS, describe, brief, LINKS, linkText, PATTERNS, CROWN, PACE, paceOf, AURA };
+  root.SEPH.data = { BUILDINGS, SECRETS, CONFIG, hits, deaths, BATTLE_DIE, VOID_DIE, TERRAIN, FACTIONS, SUITS, CARDS, RANKS, MONSTERS, describe, brief, LINKS, linkText, PATTERNS, PACE, paceOf, AURA };
   if (typeof module !== 'undefined') module.exports = root.SEPH.data;
 })(typeof window !== 'undefined' ? window : globalThis);

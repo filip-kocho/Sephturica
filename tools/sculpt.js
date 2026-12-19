@@ -4,7 +4,7 @@ const fs = require('fs'), path = require('path'), zlib = require('zlib'), os = r
 const H = require('./figures.js'), U = require('../js/unpack.js'), PARTS = U.MODEL_PARTS;
 const cl = (v, a, b) => (v < a ? a : v > b ? b : v);
 
-const RES = n => (/^hero/.test(n) ? 84 : /^m\d/.test(n) ? 78 : /^army/.test(n) ? 62 : /^t_/.test(n) ? 46 : /castle/.test(n) ? 104 : /^nexus/.test(n) ? 52 : /reed/.test(n) ? 50 : /peak|volcano/.test(n) ? 24 : 17);
+const RES = n => (/^hero/.test(n) ? 84 : /^m\d/.test(n) ? 78 : /^army/.test(n) ? 62 : /^t_/.test(n) ? 46 : /^tok_/.test(n) ? 84 : /^b_/.test(n) ? 74 : /^dragon/.test(n) ? 84 : /castle/.test(n) ? 104 : /^nexus/.test(n) ? 52 : /reed/.test(n) ? 50 : /peak|volcano/.test(n) ? 24 : 17);
 function bake(name) {
   const all = H[name]().flat(Infinity), stand = all.find(p => p.base), parts = all.filter(p => p.d);
   const mix = (d, e, p) => (p.cut ? cl(.5 - .5 * (d + e) / p.k, 0, 1) : cl(.5 + .5 * (d - e) / p.k, 0, 1));

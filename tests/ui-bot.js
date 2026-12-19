@@ -20,11 +20,12 @@ window.uiBot = async function (o) {
       if (a.t === 'settle') hex(a.hex);
       else if (a.t === 'retreat') { if (D.S.turn !== S.retreat.p && document.querySelectorAll('#hand .tile:not(.back)').length) throw new Error('rival hand visible'); if (a.hex === S.P[S.retreat.p].home && S.retreat.opts.includes(a.hex)) click('[data-a=gohome]'); else hex(a.hex); }
       else if (a.t === 'buy') { if (!E.buys(S)) throw new Error('bought without a sacrifice'); if (D.U.modal !== 'market') click('#market [data-a=market]'); click(`.box [data-a=buy][data-u="${a.u}"]`); } else
-      if (a.t === 'play') { click(`.tile[data-u="${a.u}"]`); click(`[data-a=slot][data-i="${a.slot}"]`); }
+      if (a.t === 'build') hex(a.hex);
+      else if (a.t === 'play') { click(`.tile[data-u="${a.u}"]`); click(`[data-a=slot][data-i="${a.slot}"]`); }
       else if (a.t === 'channel') { click(`.tile[data-u="${a.u}"]`); click('[data-a=channel]'); }
       else if (a.t === 'march') {
         hex(a.from); const h = S.hex[a.from];
-        if (a.a < h.a) { click(`[data-a=take][data-n="${Math.max(1, a.a)}"]`); if (!a.a) { if (h.a > 1) click('[data-a=take][data-n="1"]'); } }
+        while (D.U.f.a > a.a) { if (D.U.f.a - a.a >= 5 && $('[data-a=take][data-n="-5"]')) click('[data-a=take][data-n="-5"]'); else click($('[data-a=dec][data-k=a]') ? '[data-a=dec][data-k=a]' : '[data-a=take][data-n="-1"]'); } if (document.querySelectorAll('[data-a=take][aria-pressed=true]').length !== Math.floor(a.a / 5) + a.a % 5) throw new Error('wrong figures for ' + a.a);
         if (h.h && !a.h) click('[data-a=hero]'); for (const id of h.m) if (!a.m.includes(id)) click(`[data-a=beast][data-id="${id}"]`);
         hex(a.to); if (a.fight) click('[data-a=attack]');
       } else if (a.t === 'recruit') { while (D.U.n > a.n) click('[data-a=dec][data-k=n]'); hex(a.hex); }
