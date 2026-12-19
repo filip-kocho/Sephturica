@@ -18,7 +18,9 @@
     startArmies: 0,          // the game starts with a lone Hero on the Nexus you choose
     factionAether: { covenant: 2 },       // extra or missing starting Aether by faction
     neutralCentre: 1,        // 1 = nobody may settle on the central Nexus
-    noBuild: 2, watchStrength: 2, shrineAether: 1, hideGuess: 4,      // buildings a Hero can raise: \u00c6 when there is no place to build, Watchtower, Shrine
+    noBuild: 2, hideGuess: 4,      // \u00c6 when there is nothing to build or upgrade; armies the computer expects in a Hideout
+    buildMax: 3, watchStrength: [0, 2, 3, 4], shrineAether: [0, 1, 2, 3], gateHops: [0, 0, 1, 2], hideDice: [0, 0, 1, 2], citadelStrength: [0, 1, 2, 3], citadelAether: [0, 1, 2, 3],      // by level
+    heroMax: 3, growCost: { 2: 1, 3: 2 }, growFaces: { 2: [2, 'HD'], 3: [3, 'DD'] }, growStrength: 1,      // a Hero grows for Sigils: the price, the new die faces to choose from, Strength for each level
     secrets: { shard: 5, treasure: 3, soldiers: 2, beast: 2, tunnel: 2 },   // the 14 face-down tokens: one on each hex whose terrain differs from its Realm
     treasureAether: 3, soldierArmies: 2, shardAether: 1, shardsPerSigil: 3,
     beastStrength: 2, beastDice: 2, beastLoss: 2,      // the wild beast: its Strength, its dice, and the armies it kills when it wins
@@ -35,6 +37,7 @@
     spySteal: 1,             // Aether each Spy on a rival Nexus steals at the start of your turn
     spyDice: 1,              // Battle Dice a Group loses when the enemy has a Spy on it
     winSigils: 1,            // for winning a battle
+    nexusSigils: 1,          // more for a battle on a Nexus, where nobody may withdraw
     heroSigils: 0,           // more for defeating a Group with a Hero
     nexusMajority: { 2: 6, 3: 5, 4: 4 },   // Nexuses to hold, by player count
     nexusShort: { 2: 5, 3: 4, 4: 4 },      // the same for a Skirmish
@@ -85,13 +88,17 @@
 
   // what a buried secret can be
   // what a completed Tower Pattern raises, beside a Nexus. It serves whoever stands on it; while it is empty, whoever has that Nexus
-  const BUILDINGS = {
-    tower: { name: 'Watchtower', text: `+${CONFIG.watchStrength} Strength when you defend this hex or its Nexus.` },
-    shrine: { name: 'Shrine', text: `+${CONFIG.shrineAether} \u00c6 at the start of your turn.` },
-    gate: { name: 'Gate', text: 'March between this hex and any of your castles or other Gates as if they were neighbours.' },
-    hideout: { name: 'Hideout', text: 'Rivals cannot see your Group here or on its Nexus, unless they have a Spy in that hex.' },
-    temple: { name: 'Temple', text: 'You gain 1 Sigil when you complete the pattern.' },
-  };
+  const BUILDINGS = (() => {
+    const c = CONFIG, three = f => [1, 2, 3].map(f), dice = n => (n > 1 ? n + ' fewer army dice' : '1 fewer army die');
+    const K = {
+      tower: { name: 'Watchtower', levels: three(l => `+${c.watchStrength[l]} Strength when you defend this hex or its Nexus.`) },
+      shrine: { name: 'Shrine', levels: three(l => `+${c.shrineAether[l]} \u00c6 at the start of your turn.`) },
+      gate: { name: 'Gate', levels: three(l => 'March between this hex and any of your castles or other Gates as if they were neighbours.' + (l > 1 ? ` Groups that start here or on its Nexus march ${c.gateHops[l]} ${c.gateHops[l] > 1 ? 'hexes' : 'hex'} further.` : '')) },
+      hideout: { name: 'Hideout', levels: three(l => 'Rivals cannot see your Group here or on its Nexus, unless they have a Spy in that hex.' + (l > 1 ? ` Whoever attacks it rolls ${dice(c.hideDice[l])}.` : '')) },
+      citadel: { name: 'Citadel', nexus: 1, levels: three(l => `This Nexus gives +${c.citadelStrength[l]} Strength to its defender and +${c.citadelAether[l]} \u00c6 at the start of your turn.`) },
+    };
+    for (const k in K) K[k].text = K[k].levels[0]; return K;
+  })();
   const SECRETS = {
     treasure: { name: 'Treasure', text: `Gain ${CONFIG.treasureAether} \u00c6.` },
     soldiers: { name: 'Lost soldiers', text: `${CONFIG.soldierArmies} armies join your Group, if there is room.` },
@@ -259,14 +266,15 @@
 
   // Tower Patterns: checked when a full Tower begins its Rite. c holds the six colours: slots 0-2 at the bottom, 3-4 in the middle, 5 on top
   const kinds = c => Object.values(c.reduce((t, x) => { t[x] = (t[x] || 0) + 1; return t; }, {}));
+  const count = (c, k) => c.filter(x => x === k).length, below = c => c.slice(0, 5), base = c => c.slice(0, 3);
   const PATTERNS = [
-    // A pattern needs a full Tower of 6 tiles. show: one example, * = any colour, drawn grey
-    { id: 'council',  show: ['march', 'recruit', 'gather', 'spy', '*', '*'], name: 'Council',     text: 'All four colours, in any places. The other two tiles can be any colour', test: c => kinds(c).length === 4, build: 'tower', gain: () => [{ k: 'build', b: 'tower' }] },
-    { id: 'pairs',    show: ['recruit', 'recruit', 'march', 'gather', 'march', 'gather'], name: 'Three Pairs', text: 'Three colours, two tiles of each, in any places', test: c => kinds(c).join() === '2,2,2', build: 'shrine', gain: () => [{ k: 'build', b: 'shrine' }] },
-    { id: 'mirror',   show: ['recruit', '*', 'recruit', 'march', 'march', '*'], name: 'Mirror',      text: 'The two bottom corners share a colour, and so do the two middle tiles. The other two can be any colour', test: c => c[0] === c[2] && c[3] === c[4], build: 'gate', gain: () => [{ k: 'build', b: 'gate' }] },
-    { id: 'crown',    show: ['*', '*', '*', 'gather', 'gather', 'gather'], name: 'Crown',       text: 'The top three tiles share a colour. The bottom row can be any colour', test: c => c[3] === c[4] && c[4] === c[5], build: 'hideout', gain: () => [{ k: 'build', b: 'hideout' }] },
-    { id: 'dominion', show: ['spy', 'spy', 'spy', 'spy', 'spy', '*'], name: 'Dominion',    text: 'Five tiles of one colour, in any places. The last one can be any colour', test: c => Math.max(...kinds(c)) >= 5, build: 'temple', gain: () => [sig(1), { k: 'build', b: 'temple' }] },
-  ];
+    // Each pattern is a picture of what it builds. It needs a full Tower of 6 tiles. show: one example, slots 1-3 are the bottom row, 4-5 the middle, 6 the top; * = any colour, drawn grey
+    { id: 'tower',   show: ['*', '*', '*', 'recruit', 'recruit', 'spy'], text: 'A lookout above the soldiers. Espionage on top, and 2 Recruits anywhere below', test: c => c[5] === 'spy' && count(below(c), 'recruit') > 1 },
+    { id: 'shrine',  show: ['*', '*', '*', 'gather', 'gather', 'gather'], text: 'A crystal of Aether. Gather on top, and 2 more Gathers anywhere below', test: c => c[5] === 'gather' && count(below(c), 'gather') > 1 },
+    { id: 'gate',    show: ['march', '*', 'march', '*', '*', '*'], text: 'Two pillars beside the road. March in both bottom corners', test: c => c[0] === 'march' && c[2] === 'march' },
+    { id: 'hideout', show: ['spy', 'recruit', 'spy', '*', '*', '*'], text: 'Soldiers hidden by Spies. 2 Espionage in the bottom row, and 1 Recruit anywhere', test: c => count(base(c), 'spy') > 1 && count(c, 'recruit') > 0 },
+    { id: 'citadel', show: ['recruit', 'march', 'spy', '*', '*', 'gather'], text: 'All powers carry the violet spire. Gather on top, and Recruit, March and Espionage in the bottom row in any order', test: c => c[5] === 'gather' && base(c).sort().join() === 'march,recruit,spy' },
+  ].map(x => Object.assign({ build: x.id, name: BUILDINGS[x.id].name, gain: () => [{ k: 'build', b: x.id }] }, x));
 
   // how a Monster behaves on the Primal Time Track
   const PACE = { rush: ['Frenzied', 'moves 1 extra period when it attacks'], feed: ['Feeding', 'moves back 1 period when it wins a battle'], steady: ['Steadfast', 'loses no period when defeated'] };

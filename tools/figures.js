@@ -263,10 +263,6 @@ H.b_shrine = () => [Y([0, .04, 0], .42, .04, .015, STONED, .004), Y([0, .11, 0],
 H.b_hideout = () => [E([0, .02, -.02], [.46, .42, .34], mat(70, 98, 62, .08), .05), E([-.25, .1, .06], [.2, .22, .2], mat(58, 84, 54, .08), .06), E([.27, .08, .05], [.2, .19, .2], mat(80, 108, 66, .08), .06), cut(E([0, .1, .33], [.15, .2, .2], X.black, .01)),      // a mossy mound with a dark door, eyes inside and a cloth over it
   tube([[-.18, .03, .31], [-.15, .24, .31], [0, .34, .3], [.15, .24, .31], [.18, .03, .31]], .032, .032, X.wood, .006), M(E([.048, .15, .2], [.028, .02, .03], X.gGrn, .002)), C([.2, .28, -.04], [.2, .72, -.04], .018, .014, X.wood, .004), B([.31, .62, -.04], [.11, .08, .01], .006, X.team, .003)];
 
-H.b_temple = () => [B([0, .03, 0], [.46, .035, .38], .012, STONED, .003), B([0, .09, 0], [.4, .035, .32], .012, STONE, .003), B([0, .15, 0], [.34, .03, .27], .01, STONED, .003), [-.27, -.09, .09, .27].map(x => [-.2, .2].map(z => C([x, .17, z], [x, .56, z], .034, .028, STONE, .004))),
-  B([0, .6, 0], [.34, .035, .27], .01, STONE, .004), Y([0, .67, 0], .2, .05, .01, STONED, .004), cut(B([0, .3, 0], [.05, .01, .05], .01, X.dark)), E([0, .72, 0], [.2, .2, .2], X.team, .006), C([0, .9, 0], [0, 1.1, 0], .025, .012, X.gold, .004), S([0, 1.14, 0], .055, X.gGol, .004), C([0, .16, 0], [0, .38, 0], .05, .04, X.gold, .004), S([0, .44, 0], .06, X.gGol, .004)];
-
-/* ---------- one Dragon stands for five armies: its body has the colour of the player ---------- */
 H.dragon = () => {
   const c = X.team, d = X.teamD, w = [205, 205, 205, .85, .2, 0], b = X.bone;
   const wing = [tube([[.1, .5, -.1], [.3, .86, -.2], [.46, 1.1, -.26]], .05, .022, c, .015), [[.86, .92], [.78, .62], [.52, .44]].map(p => C([.46, 1.1, -.26], [p[0], p[1], -.3], .02, .008, c, .008)), [[.64, .93, .17, .1], [.6, .78, .18, .16], [.45, .7, .16, .24], [.3, .66, .13, .17]].map(q => E([q[0], q[1], -.27], [q[2], q[3], .018], w, .02)), spike([.46, 1.09, -.26], [.5, 1.22, -.28], .022, b)];
@@ -367,6 +363,10 @@ H.reed = () => { const st = [[0, 0, .05, .5, 1], [.1, .06, -.04, .58, 1], [-.1, 
     st.filter(s => s[4]).map(([x, d, z, h]) => C([x + d, h, z], [x + d * 1.2, h + .12, z], .038, .034, X.leather, .004))]; };
 H.nexus = () => [Y([0, .03, 0], .42, .05, .02, mat(70, 58, 92), .01), T([0, .09, 0], .36, .03, X.gold, .01), ring(6, a => spike([.32 * Math.cos(a), .06, .32 * Math.sin(a)], [.23 * Math.cos(a), .48, .23 * Math.sin(a)], .06, mat(96, 82, 126, .4), .01)),
   P((x, y, z) => { const q = Math.max(Math.abs(x) * .87 + Math.abs(z) * .5, Math.abs(z)); return Math.max(q * .95 + (y - 1.32) * .3, q * .9 - (y - .12) * .42) * .9; }, mat(150, 84, 250, 1, .5), .005), ring(3, a => C([.16 * Math.cos(a + .7), .12, .16 * Math.sin(a + .7)], [.25 * Math.cos(a + .7), .5, .25 * Math.sin(a + .7)], .06, .012, X.gVio, .01))];
+// a Nexus that was upgraded: the same ring with golden spires, banners of light and an inner golden crown
+H.b_citadel = () => { const R = .77, p = (a, y, r) => [(r || R) * Math.sin(a), y, (r || R) * Math.cos(a)];
+  return [H.castle(), [[.72, .55], [-.72, .55], [1.75, .52], [-1.75, .52], [2.62, .61], [-2.62, .61]].map(([a, y]) => [C(p(a, y - .06), p(a, y + .2), .05, .006, X.gGol, .006), S(p(a, y + .2), .026, X.gGol, .006), T(p(a, y - .22), .095, .016, X.gold, .004)]),
+    [1.2, -1.2, 2.18, -2.18, Math.PI].map(a => [Y(p(a, .17), .05, .17, .01, X.gold, .008), C(p(a, .34), p(a, .56), .06, .006, X.team, .006), S(p(a, .57), .022, X.gGol, .004)])]; };
 // the castle ring: a round fortress wall that encloses a whole Nexus hex, open gate at the front. Placed at full hex size
 H.castle = () => {
   const w = mat(184, 172, 164), d = mat(132, 120, 122), R = .77, front = (x, z) => Math.atan2(x, z);      // 0 = toward the viewer

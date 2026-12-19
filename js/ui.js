@@ -24,7 +24,7 @@
   let S = null, U = null, gameId = 0, offering = false;
   const swordIc = '<svg viewBox="0 0 48 48" class="ic"><path d="M24 1 28.200 8V28.500H19.800V8ZM13 29.500H35L33.500 34H14.500ZM21.800 34H26.200V46H21.800Z" fill="currentColor"/></svg>';
   // Strength, own die and ability of a Hero, for the player board and the setup screen
-  const heroCard = (f, full) => { const K = D.FACTIONS[f]; return `<div class="herocard"><span class="str" title="${K.hero} has Strength ${K.strength}">${swordIc}${K.strength}</span><span class="hdie" title="${K.hero}\u2019s own die, rolled whenever the Hero fights">${K.die.map(x => A.die(x, 'hero xs')).join('')}</span><p title="${esc(K.text)}"><b>${K.power}.</b> ${full ? K.text : K.short}</p></div>`; };
+  const heroCard = (f, full, P) => { const K = D.FACTIONS[f], str = P ? E.heroStr(P) : K.strength; return `<div class="herocard"><span class="str" title="${K.hero} has Strength ${str}">${swordIc}${str}</span><span class="hdie" title="${K.hero}\u2019s own die, rolled whenever the Hero fights">${(P ? E.heroDie(P) : K.die).map(x => A.die(x, 'hero xs')).join('')}${P ? `<button class="hlv" data-a="herolv" data-i="${S.P.indexOf(P)}" title="${K.hero} is level ${E.heroLevel(P)}. Click to see how a Hero grows">Level ${E.heroLevel(P)}</button>` : ''}</span><p title="${esc(K.text)}"><b>${K.power}.</b> ${full ? K.text : K.short}</p></div>`; };
   const fresh = () => ({ card: 0, from: -1, f: null, target: -1, spyFrom: -1, spy: '', summon: -1, n: 0, sac: [], busy: false, undo: U ? U.undo : null, curtain: U ? U.curtain : false, modal: null, warn: false });
   const speed = () => +(store.get('sephturica.speed') || 1);
   const fac = p => D.FACTIONS[S.P[p].faction];
@@ -90,7 +90,7 @@
     $('#players').innerHTML = S.P.map((P, i) => `<section class="player ${i === p ? 'now' : ''} ${S.n > 3 ? 'tight' : ''}" style="--c:${col(i)}" title="${esc(fac(i).power + ': ' + fac(i).text)}">
       ${miniTower(P)}${heroImg(P.faction, 'face')}<div><b>${esc(P.name)}</b><small>${fac(i).name}${P.ai ? ' \u00b7 ' + P.ai : ''}</small>${P.shards ? `<span class="shards" title="${P.shards} of ${C.shardsPerSigil} Sigil shards">${Array.from({ length: C.shardsPerSigil }, (_, k) => `<svg viewBox="-6 -8 12 16" class="${k < P.shards ? 'on' : ''}"><path d="${SECRET.shard}"/></svg>`).join('')}</span>` : ''}
       <div class="pips" aria-label="${P.sig} of ${S.target} Sigils">${Array.from({ length: S.target }, (_, k) => `<i class="${k < P.sig ? 'on' : ''}"></i>`).join('')}</div>
-      <div class="stats">${badge(P.sig, A.sigil(), 'Sigils')}${badge(P.ae, A.ae(), 'Aether')}<span class="stat ${E.nexuses(S, i) >= S.throne ? 'hot' : ''}" title="Nexuses held"><svg viewBox="-20 -32 40 42" class="ic"><path d="M0-30 9-10 0 8-9-10Z" fill="#c9a8ff"/><path d="M-13-8-9 2-13 8-17 2ZM13-8 17 2 13 8 9 2Z" fill="#9a71f0"/></svg>${E.nexuses(S, i)}</span>${badge(P.spies, A.spy('ic'), 'Spies in reserve')}${badge(E.deckSize(P), '<svg viewBox="0 0 48 48" class="ic"><path d="M10 6h22v32H10z" fill="currentColor" opacity=".5"/><path d="M16 12h22v32H16z" fill="currentColor"/></svg>', 'Hex tiles owned')}</div></div>${heroCard(P.faction)}${trackHtml(i)}</section>`).join('');
+      <div class="stats">${badge(P.sig, A.sigil(), 'Sigils')}${badge(P.ae, A.ae(), 'Aether')}<span class="stat ${E.nexuses(S, i) >= S.throne ? 'hot' : ''}" title="Nexuses held"><svg viewBox="-20 -32 40 42" class="ic"><path d="M0-30 9-10 0 8-9-10Z" fill="#c9a8ff"/><path d="M-13-8-9 2-13 8-17 2ZM13-8 17 2 13 8 9 2Z" fill="#9a71f0"/></svg>${E.nexuses(S, i)}</span>${badge(P.spies, A.spy('ic'), 'Spies in reserve')}${badge(E.deckSize(P), '<svg viewBox="0 0 48 48" class="ic"><path d="M10 6h22v32H10z" fill="currentColor" opacity=".5"/><path d="M16 12h22v32H16z" fill="currentColor"/></svg>', 'Hex tiles owned')}</div></div>${heroCard(P.faction, 0, P)}${trackHtml(i)}</section>`).join('');
     $('#log').innerHTML = S.log.slice(-60).reverse().map(l => `<p class="${l.kind}">${l.p >= 0 ? `<b style="color:${col(l.p)}">${esc(S.P[l.p].name)}</b> ` : ''}${esc(l.text)}</p>`).join('');
     renderMap(me); renderPatterns(own); renderMarket(); renderHand(own); renderPrompt(me); renderTower(own);      /* the Tower comes after the hand: phones show it only while a tile is picked, and its joins are measured */ renderTip(me);
   }
@@ -106,6 +106,7 @@
     const H = {}; if (!human() || U.curtain || U.busy) return H;
     const p = S.turn, e = S.pending[0];
     if (S.phase === 'setup') { E.settleSpots(S).forEach(i => { H[i] = 'go'; }); return H; }
+    if (S.defend) { S.defend.opts.forEach(i => { H[i] = 'go'; }); H[S.defend.hex] = 'sel'; H[S.defend.from] = 'foe'; return H; }
     if (S.retreat) { S.retreat.opts.forEach(i => { H[i] = 'go'; }); return H; }
     if (U.summon >= 0) { E.summonSpots(S, p).forEach(i => { H[i] = 'go'; }); return H; }
     if (!e) return H;
@@ -113,7 +114,7 @@
       if (U.from < 0) S.hex.forEach((h, i) => { if (h.o === p) H[i] = 'own'; });
       else { H[U.from] = 'sel'; if (E.validForce(S, p, U.from, U.f)) { const r = E.reach(S, p, U.from, U.f, e.n); for (const i in r) H[i] = r[i].fight ? 'foe' : 'go'; } if (U.target >= 0) H[U.target] = 'foe aim'; }
     } else if (e.k === 'recruit') E.recruitSpots(S, p, e).forEach(i => { H[i] = 'go'; });
-    else if (e.k === 'build') E.buildSpots(S, p).forEach(i => { H[i] = 'go'; });
+    else if (e.k === 'build') E.buildSpots(S, p, e.b).forEach(i => { H[i] = 'go'; });
     else if (e.k === 'tunnel') { E.tunnelSpots(S, e.from).forEach(i => { H[i] = 'go'; }); H[e.from] = 'sel'; }
     else if (e.k === 'kill') E.killTargets(S, p).forEach(i => { H[i] = 'foe'; });
     else if (e.k === 'spy') {
@@ -144,8 +145,10 @@
   // what the screen may show of the armies on a hex: a rival Hideout shows one figure and a question mark
   const veiled = i => S.winner < 0 && E.hidden(S, i, viewer());
   const seenHex = i => (veiled(i) ? Object.assign({}, S.hex[i], { a: 1, h: 0, m: [] }) : S.hex[i]);
-  const BUILD = { gate: 'M-7 7V-5H7V7M-3.500 7V0A3.500 3.500 0 0 1 3.500 0V7', tower: 'M-4 7V-3H4V7M-6-3V-7M-2-3V-7M2-3V-7M6-3V-7M-6-3H6M0 7V3', shrine: 'M-7 7H7M-5 7V-1M5 7V-1M-7-1 0-7 7-1ZM0 1V4', temple: 'M-8 7H8M-5 7V0M0 7V0M5 7V0M-7 0H7M-4 0A4 4 0 0 1 4 0M0-4V-7', hideout: 'M-8 6Q-7-5 0-5 7-5 8 6ZM-3 6Q-3 0 0 0 3 0 3 6' };
+  const BUILD = { gate: 'M-7 7V-5H7V7M-3.500 7V0A3.500 3.500 0 0 1 3.500 0V7', tower: 'M-4 7V-3H4V7M-6-3V-7M-2-3V-7M2-3V-7M6-3V-7M-6-3H6M0 7V3', shrine: 'M-7 7H7M-5 7V-1M5 7V-1M-7-1 0-7 7-1ZM0 1V4', citadel: 'M-8 7H8V-2L4 1 0-6-4 1-8-2ZM-8 4H8', hideout: 'M-8 6Q-7-5 0-5 7-5 8 6ZM-3 6Q-3 0 0 0 3 0 3 6' };
   const buildSvg = (b, c) => `<rect x="-11" y="-11" width="22" height="22" rx="4" fill="#160d20" stroke="${c}" stroke-width="2"/><path d="${BUILD[b]}" fill="none" stroke="${c}" stroke-width="1.700" stroke-linecap="round" stroke-linejoin="round"/>`;
+  const ROMAN = ['', 'I', 'II', 'III'], lvlAt = i => { const l = E.levelOf(S, i); return l > 1 || (l && E.HEX[i].nexus) ? ROMAN[l] : ''; };      // shown on the map: building level 2 and 3, and every Citadel
+  const lvlSign = t => `<rect x="-9" y="-7" width="18" height="14" rx="3" fill="#2a1c08" stroke="#f0cf7a" stroke-width="1.500"/><text y="4" text-anchor="middle" style="font:700 10px var(--body);fill:#ffe9a8">${t}</text>`;
   const buildImg = (b, cls, c) => use3() ? G.img('b_' + b, c || '#c9bdb4', cls) : `<svg viewBox="-13 -13 26 26" class="${cls}" aria-hidden="true">${buildSvg(b, c || '#c9bdb4')}</svg>`;
   function renderMap(me) {
     if (view3) return renderMap3();
@@ -157,7 +160,7 @@
         ${home >= 0 ? `<g><circle r="33" fill="none" stroke="#160d20" stroke-width="8"/><circle r="33" fill="none" stroke="#c9bdb4" stroke-width="5" stroke-dasharray="5 2"/>${[30, 90, 150, 210, 270, 330].map(a => `<circle cx="${(33 * Math.cos(a / 57.3)).toFixed(1)}" cy="${(33 * Math.sin(a / 57.3)).toFixed(1)}" r="5.500" fill="${col(home)}" stroke="#160d20" stroke-width="1.500"/>`).join('')}${own >= 0 ? `<g transform="translate(0 -33)">${homeSign(own)}</g>` : ''}</g>` : ''}
         ${H[i] ? `<polygon class="glow" points="${A.hexPts(A.R - 5)}"/>` : ''}
         ${h.o >= 0 ? `<g class="tok" transform="translate(0 ${h.m.length ? -1 : 9})">${tokenSvg(h.o, seenHex(i), veiled(i))}</g>` : ''}
-        ${E.buildingAt(S, i) ? `<g transform="translate(28 -20)">${buildSvg(S.b[i], E.buildOwner(S, i) >= 0 ? col(E.buildOwner(S, i)) : '#c9bdb4')}</g>` : ''}
+        ${E.buildingAt(S, i) ? `<g transform="translate(28 -20)">${buildSvg(S.b[i], E.buildOwner(S, i) >= 0 ? col(E.buildOwner(S, i)) : '#c9bdb4')}</g>` : ''}${lvlAt(i) ? `<g transform="translate(28 -3)">${lvlSign(lvlAt(i))}</g>` : ''}
         ${known(i) ? `<g transform="translate(0 ${h.o >= 0 ? 34 : 0})">${secretSvg(known(i))}</g>` : ''}
         ${h.s.map((o, k) => `<g transform="translate(${-26 + k * 17} -22)"><circle r="8" fill="#120c1c" stroke="${col(o)}" stroke-width="2"/><g transform="translate(-5.500 -5.500) scale(.23)" color="${col(o)}">${A.raw.SPY}</g></g>`).join('')}</g>`;
     });
@@ -170,7 +173,7 @@
     $('#live').innerHTML = S.hex.map((h, i) => `<g class="hex ${H[i] || ''}" data-hex="${i}" ${H[i] ? 'tabindex="0" role="button"' : ''} aria-label="${esc(hexLabel(i))}"><polygon class="hit"/>
       ${h.a || veiled(i) ? `<g class="pin cnt"><circle r="10" fill="${fac(h.o).dark}" stroke="${col(h.o)}" stroke-width="2"/><text y="4.500" text-anchor="middle" class="num">${veiled(i) ? '?' : h.a}</text></g>` : ''}
       ${E.homeOwner(S, i) >= 0 ? `<g class="pin" data-k="home">${homeSign(E.homeOwner(S, i))}</g>` : ''}
-      ${h.s.map((o, k) => `<g class="pin spy" data-k="${k}"><circle r="9" fill="#120c1c" stroke="${col(o)}" stroke-width="2"/><g transform="translate(-6 -6) scale(.25)" color="${col(o)}">${A.raw.SPY}</g></g>`).join('')}</g>`).join('') + S.realms.map((_, r) => realmTag(r, '')).join('');
+      ${lvlAt(i) ? `<g class="pin" data-k="lvl">${lvlSign(lvlAt(i))}</g>` : ''}${h.s.map((o, k) => `<g class="pin spy" data-k="${k}"><circle r="9" fill="#120c1c" stroke="${col(o)}" stroke-width="2"/><g transform="translate(-6 -6) scale(.25)" color="${col(o)}">${A.raw.SPY}</g></g>`).join('')}</g>`).join('') + S.realms.map((_, r) => realmTag(r, '')).join('');
     place();
   }
   function place() {                                              // puts that layer where the camera sees each hex
@@ -179,7 +182,7 @@
       if (g.dataset.realm) { const [x, z] = view3.at(g.dataset.realm * 7), q = view3.point(x, 0, z + .96), a = view3.point(x - .8, 0, z), b = view3.point(x + .8, 0, z); g.setAttribute('transform', `translate(${q[0].toFixed(1)} ${q[1].toFixed(1)}) scale(${Math.max(.6, Math.min(1.5, Math.hypot(a[0] - b[0], a[1] - b[1]) / 82)).toFixed(2)})`); continue; }
       const i = +g.dataset.hex, [x, z] = view3.at(i), P = view3.project(i), w = Math.hypot(P[1][0] - P[4][0], P[1][1] - P[4][1]), k = Math.max(.8, Math.min(1.5, w / 85));
       g.firstChild.setAttribute('points', P.map(p => p[0].toFixed(1) + ',' + p[1].toFixed(1)).join(' '));
-      for (const e of g.querySelectorAll('.pin')) { const s = e.dataset.k, q = s === 'home' ? view3.point(x - .5, .06, z + .62) : s === undefined ? view3.point(x + .5, .06, z + .62) : view3.point(x - .66 + s * .3, .3, z + .1); e.setAttribute('transform', `translate(${q[0].toFixed(1)} ${q[1].toFixed(1)}) scale(${k.toFixed(2)})`); }
+      for (const e of g.querySelectorAll('.pin')) { const s = e.dataset.k, q = s === 'lvl' ? view3.point(x + (E.HEX[i].nexus ? 0 : S.hex[i].o < 0 ? .34 : .72), .06, z + (E.HEX[i].nexus ? .6 : S.hex[i].o < 0 ? .2 : 0)) : s === 'home' ? view3.point(x - .5, .06, z + .62) : s === undefined ? view3.point(x + .5, .06, z + .62) : view3.point(x - .66 + s * .3, .3, z + .1); e.setAttribute('transform', `translate(${q[0].toFixed(1)} ${q[1].toFixed(1)}) scale(${k.toFixed(2)})`); }
     }
   }
   // the name of a Realm, in its ruler's colour
@@ -189,7 +192,7 @@
     const h = S.hex[i], T = E.terrain(S, i), ho = E.homeOwner(S, i);
     return T.name + (E.HEX[i].nexus ? ', Nexus' : '') + (ho >= 0 ? ', Homeland of ' + S.P[ho].name + (S.round <= C.homeTruce ? ` (closed to rivals until round ${C.homeTruce + 1})` : '') : E.castleOf(S, i) >= 0 ? ', castle of ' + S.P[E.castleOf(S, i)].name : '')
       + (h.o >= 0 ? `. ${S.P[h.o].name}: ${veiled(i) ? 'a hidden Group' : h.a + (h.a === 1 ? ' army' : ' armies') + (h.a >= C.dragon ? ` (${Math.floor(h.a / C.dragon)} \u00d7 Dragon)` : '')}${veiled(i) ? '' : h.h ? ', Hero' : ''}${veiled(i) ? '' : h.m.map(id => ', ' + D.MONSTERS[id].name).join('')}` : '. Unclaimed')
-      + (E.buildingAt(S, i) ? `. ${D.BUILDINGS[S.b[i]].name}${E.buildOwner(S, i) >= 0 ? ' of ' + S.P[E.buildOwner(S, i)].name : ''}: ${D.BUILDINGS[S.b[i]].text}` : '')
+      + (E.buildingAt(S, i) ? `. ${D.BUILDINGS[S.b[i]].name}, level ${E.levelOf(S, i)}${E.buildOwner(S, i) >= 0 ? ' of ' + S.P[E.buildOwner(S, i)].name : ''}: ${D.BUILDINGS[S.b[i]].levels[E.levelOf(S, i) - 1]}` : '')
       + (known(i) ? '. ' + (known(i) === '?' ? 'A secret token: end a March here to reveal it' : `Secret you know: ${D.SECRETS[known(i)].name}. ${D.SECRETS[known(i)].text}`) : '')
       + (h.s.length ? '. ' + h.s.map(o => `Spy of ${S.P[o].name}${h.o < 0 || h.o === o ? '' : E.HEX[i].nexus || S.P[o].faction === 'covenant' ? `: steals ${C.spySteal} \u00c6 a turn, and this Group rolls ${C.spyDice} fewer army die against them` : `: this Group rolls ${C.spyDice} fewer army die against them`}`).join('. ') : '');
   }
@@ -208,19 +211,21 @@
       <span class="fx">${TIERS.map(k => `<span class="${o.open && !o.open.includes(k) ? 'no' : ''}">${lvl(k)}<span>${rich(say(K.tiers[k]))}</span></span>`).join('')}</span><span class="sac"><i>Sacrifice</i> ${rich(say(K.sac))}</span></span></button>`;
   }
   const smallHtml = t => `<button class="hx small full ${D.CARDS[t.c].suit}" data-a="peek" data-c="${t.c}" title="${esc(fullText(t))}"><span class="in">${tileArt(t.c)}<b>${D.CARDS[t.c].name}</b></span></button>`;
-  const canPlay = () => !S.retreat && S.phase === 'main' && !S.pending.length && S.plays > 0;
+  const canPlay = () => !S.retreat && !S.defend && S.phase === 'main' && !S.pending.length && S.plays > 0;
   // Tower Patterns: one small sign each, used in the list, on the slots and in the Rite
-  const SIGN = { council: 'M6 .5 8.500 3 6 5.500 3.500 3ZM6 6.500 8.500 9 6 11.500 3.500 9ZM3 3.500 5.500 6 3 8.500.5 6ZM9 3.500 11.500 6 9 8.500 6.500 6Z', pairs: 'M1 1h4v2.600H1ZM7 1h4v2.600H7ZM1 4.700h4v2.600H1ZM7 4.700h4v2.600H7ZM1 8.400h4V11H1ZM7 8.400h4V11H7Z', mirror: 'M5.300 1V11L0 6ZM6.700 1V11L12 6Z', crown: 'M1 10.500V3l3 2.800L6 1l2 4.800L11 3v7.500Z', dominion: 'M6 0 11.200 3V9L6 12 .8 9V3Z' };
+  const SIGN = { hideout: 'M6 .5 8.500 3 6 5.500 3.500 3ZM6 6.500 8.500 9 6 11.500 3.500 9ZM3 3.500 5.500 6 3 8.500.5 6ZM9 3.500 11.500 6 9 8.500 6.500 6Z', shrine: 'M1 1h4v2.600H1ZM7 1h4v2.600H7ZM1 4.700h4v2.600H1ZM7 4.700h4v2.600H7ZM1 8.400h4V11H1ZM7 8.400h4V11H7Z', gate: 'M5.300 1V11L0 6ZM6.700 1V11L12 6Z', citadel: 'M1 10.500V3l3 2.800L6 1l2 4.800L11 3v7.500Z', tower: 'M6 0 9 3V5H8V10H10V12H2V10H4V5H3V3Z' };
   const sign = id => `<svg class="sign" viewBox="0 0 12 12" aria-hidden="true"><path d="${SIGN[id]}"/></svg>`;
   const inRite = () => S.phase === 'rite' || S.phase === 'pattern';
   // a pattern drawn as a small Tower. have = the colours already placed, want = the colours to reach, * = any colour
   const patFig = (want, have, cls) => { const at = [[-14, 13], [0, 13], [14, 13], [-7, .9], [7, .9], [0, -11.2]], o = have || [];
     return `<svg class="patfig ${cls || ''}" viewBox="-22.500 -20 45 42" aria-hidden="true">${at.map(([x, y], i) => { const k = o[i] || want[i], any = !o[i] && k === '*'; return `<g transform="translate(${x} ${y})" class="${any ? 'any' : k} ${o[i] ? 'has' : ''}"><path d="M0-7.600 6.600-3.800V3.800L0 7.600-6.600 3.800V-3.800Z"/></g>`; }).join('')}</svg>`; };
-  const prizeText = x => D.describe(x.gain([])) + '. ' + D.BUILDINGS[x.build].text;
+  // what a pattern gives the player whose turn it is: a new building, or the next level of the one they have
+  const nextLevel = b => { if (!S || S.phase === 'setup') return 1; const i = E.buildSpots(S, S.turn, b)[0]; return i !== undefined ? E.levelOf(S, i) + 1 : E.buildings(S, S.turn).some(j => S.b[j] === b) ? 0 : 1; };
+  const prizeText = x => { const l = nextLevel(x.build), b = D.BUILDINGS[x.build]; return l ? `${l > 1 ? `Upgrade to level ${l}` : b.nexus ? 'Upgrade one of your Nexuses' : `Build a ${b.name}`}. ${b.levels[l - 1]}` : `Already at level ${C.buildMax}: take ${C.noBuild} \u00c6.`; };
   function renderPatterns(me) {
     const P = S.P[S.turn], c = E.colours(P), done = E.patterns(c).map(x => x.id), plan = E.plans(c, me ? E.pool(P) : { march: 6, recruit: 6, gather: 6, spy: 6 }), begun = c.some(Boolean);      // a rival's own tiles stay secret
     $('#patterns').innerHTML = `<h2>Patterns</h2><p class="patkey"><i></i>any colour</p>${D.PATTERNS.map(x => { const on = done.includes(x.id), k = on ? 'done' : plan[x.id] ? 'can' : 'lost', need = k === 'can' && begun ? plan[x.id].filter((q, i) => !c[i] && q !== '*').reduce((t, q) => { t[q] = (t[q] || 0) + 1; return t; }, {}) : {}, say = Object.keys(need).map(q => `${need[q]} ${D.SUITS[q]}`).join(', ');
-      return `<button class="pat ${k}" data-a="guide" title="${esc(`${x.name}: ${x.text}. Reward: ${prizeText(x)}. ` + (on ? 'Complete.' : k === 'can' ? 'Still possible in this Tower.' + (say ? ` Easiest now: ${say}.` : '') : 'No longer possible in this Tower.' + (me ? ' This counts only the tiles you own now.' : '')))}">${patFig(k === 'lost' || !begun ? x.show : plan[x.id] || c, k === 'lost' ? null : c)}<span><b>${x.name}</b><small>${sign(x.id)}${D.BUILDINGS[x.build].name}</small></span></button>`; }).join('')}`;
+      return `<button class="pat ${k}" data-a="guide" title="${esc(`${x.name}: ${x.text}. Reward: ${prizeText(x)}. ` + (on ? 'Complete.' : k === 'can' ? 'Still possible in this Tower.' + (say ? ` Easiest now: ${say}.` : '') : 'No longer possible in this Tower.' + (me ? ' This counts only the tiles you own now.' : '')))}">${patFig(k === 'lost' || !begun ? x.show : plan[x.id] || c, k === 'lost' ? null : c)}<span><b>${x.name}</b><small>${sign(x.id)}${nextLevel(x.build) ? (nextLevel(x.build) > 1 ? 'Upgrade to ' + ROMAN[nextLevel(x.build)] : x.build === 'citadel' ? 'Upgrade a Nexus' : 'Build') : 'Level III'}</small></span></button>`; }).join('')}`;
   }
   function renderTower(me) {
     const P = S.P[S.turn], tile = me && U.card && P.hand.find(c => c.u === U.card);
@@ -272,6 +277,12 @@
     el.style.setProperty('--c', col(E.actor(S)));
     if (S.winner >= 0) { el.innerHTML = `<p><b>${esc(S.P[S.winner].name)} ascends.</b></p>${btn('result', 'See result', 'gold')}`; return; }
     if (U.curtain) { el.innerHTML = `<p>Pass the screen to <b>${esc(P.name)}</b> of the ${fac(S.turn).name}.</p>${btn('ready', 'I am ready', 'gold')}`; return; }
+    if (S.defend) {
+      const R = S.defend, L = S.P[R.p], W = S.P[R.ap], h = S.hex[R.hex], f = R.f;
+      if (!me) { el.innerHTML = `<p><b>${esc(L.name)}</b> chooses: stand or withdraw\u2026</p>`; return; }
+      const B = E.battleSetup(S, R.ap, f, R.hex, R.step.atk || 0, R.step.src), o = E.odds(S, R.ap, f, R.hex, R.step.atk || 0, R.step.src, 600), n = X => X.dice + (X.h ? 1 : 0) + X.m.length, pc = v => Math.round(v * 100) + '%';
+      el.innerHTML = `<div class="group">${troop(W.faction, f.a, 'gfig')}${f.h ? heroImg(W.faction, 'gfig') : ''}${f.m.map(id => beastImg(id, 'gfig', col(R.ap))).join('')}</div><p><b>${esc(W.name)} attacks ${esc(L.name)}. Stand or withdraw?</b> If you stand: <b>${pc(o.lose)} win</b>, ${pc(o.tie)} draw, and you hold the hex on a draw. Strength ${B.df.strength} with ${n(B.df)} dice against Strength ${B.at.strength} with ${n(B.at)} dice. To withdraw, click a glowing hex: no losses, and ${esc(W.name)} gains no Sigil.</p><div class="ctl">${btn('stand', 'Stand and fight', 'gold')}</div>`; return;
+    }
     if (S.retreat) {
       const R = S.retreat, L = S.P[R.p], f = R.f, goHome = R.opts.includes(L.home), h = S.hex[L.home], over = goHome ? Math.max(0, h.a + f.a - C.maxArmies) : 0;
       if (!me) { el.innerHTML = `<p><b>${esc(L.name)}</b> chooses where to retreat\u2026</p>`; return; }
@@ -290,7 +301,7 @@
           ${whole ? 'The whole Group marches.' : h.a ? `<b>${U.f.a} of ${pl(h.a)}</b> ${U.f.a === 1 ? 'marches' : 'march'}${h.a - U.f.a ? `, ${h.a - U.f.a} ${h.a - U.f.a > 1 ? 'stay' : 'stays'}` : ''}.` : ''}`;
         if (!E.validForce(S, S.turn, U.from, U.f)) msg += U.f.a || U.f.h ? ' A Monster cannot be left alone.' : ' Take at least one army or your Hero.';
         else if (U.target >= 0) {
-          const bonus = (e.atk || 0) - E.stretch(S, S.turn, U.f, E.reach(S, S.turn, U.from, U.f, e.n)[U.target].dist, e.n);
+          const bonus = (e.atk || 0) - E.stretch(S, S.turn, U.f, E.reach(S, S.turn, U.from, U.f, e.n)[U.target].dist, e.n, U.from);
           const o = E.odds(S, S.turn, U.f, U.target, bonus, U.from), B = E.battleSetup(S, S.turn, U.f, U.target, bonus, U.from), pc = v => v > .99 && v < 1 ? '>99%' : v > 0 && v < .01 ? '<1%' : Math.round(v * 100) + '%';
           const nd = X => X.dice + (X.h ? 1 : 0) + X.m.length;
           if (veiled(U.target)) msg += ` <span class="odds"><b>Hideout: the Group is unknown.</b> You have Strength ${B.at.strength} and ${nd(B.at)} dice.</span>`;
@@ -308,7 +319,7 @@
       msg = `<b>Espionage (${c ? c + ' \u00c6' : 'free'}).</b> <span class="force">${way('place', 'Place', o.place.length)}${way('peek', 'Peek', o.peek.length)}${way('move', 'Move', o.from.length)}${way('remove', 'Remove', o.remove.length)}</span> ` + (U.spyFrom >= 0 ? 'Choose the rival hex it moves to.' : k === 'peek' ? 'Choose a secret. You look at all secrets of its Realm, and only you see them.' : k === 'place' ? `Choose a rival hex. On a Nexus the Spy steals ${C.spySteal} \u00c6 each turn; on any Group it costs them ${C.spyDice} army die against you.` : k === 'move' ? 'Choose one of your Spies.' : 'Choose your hex with an enemy Spy.');
       ctl = (U.spyFrom >= 0 ? btn('cancel', 'Back') : '') + btn('skip', 'Skip');
     } else if (e && e.k === 'build') {
-      const b = D.BUILDINGS[e.b]; msg = `<span class="group">${buildImg(e.b, 'gfig', col(S.turn))}</span><b>Build a ${b.name}.</b> ${b.text} Choose a glowing hex beside a Nexus you have.`; ctl = btn('skip', `Take ${C.noBuild} \u00c6 instead`);
+      const b = D.BUILDINGS[e.b], l = nextLevel(e.b); msg = `<span class="group">${buildImg(e.b, 'gfig', col(S.turn))}</span><b>${b.nexus ? (l > 1 ? 'Upgrade a Nexus.' : 'Upgrade a Nexus to a Citadel.') : l > 1 ? `Upgrade your ${b.name} to level ${l}.` : `Build a ${b.name}.`}</b> ${b.levels[l - 1]} ${b.nexus ? 'Choose one of your Nexuses.' : l > 1 ? 'Click it on the map.' : 'Choose a glowing hex beside a Nexus you have.'}`; ctl = btn('skip', `Take ${C.noBuild} \u00c6 instead`);
     } else if (e && e.k === 'tunnel') { msg = '<b>The old tunnel.</b> Choose the glowing hex where your whole Group comes out.'; ctl = btn('skip', 'Stay here');
     } else if (e && e.k === 'kill') { msg = `<b>Poison 1 army${e.cost ? ' for ' + e.cost + ' \u00c6' : ''}.</b> Choose a rival hex next to one of yours, or one holding your Spy.`; ctl = btn('skip', 'Skip'); }
     else if (inRite()) { msg = 'The Ascension Rite awaits.'; ctl = btn('riteopen', 'Open the Rite', 'gold'); }
@@ -324,7 +335,7 @@
       else {
         msg = playable ? `<b>${S.plays} ${S.plays > 1 ? 'actions' : 'action'} left.</b> Choose a hex tile from your hand.` : '<b>No actions left.</b> End your turn' + (beast ? ', or summon a Monster first.' : '.');
         const shop = S.market.some(t => !E.canBuy(S, t.u)); if (E.buys(S) && shop) msg += ` You may buy ${E.buys(S)} Conclave ${E.buys(S) > 1 ? 'tiles' : 'tile'}.`; if (P.deal) msg += ` Your next Conclave tile costs ${P.deal} \u00c6 less.`;
-        ctl = (U.undo ? btn('undo', 'Undo') : '') + (shop ? btn('market', 'Buy a tile') : '') + (beast ? btn('primal', 'Summon') : '') + btn('end', U.warn ? `End with ${S.plays} unused?` : 'End turn', playable ? '' : 'gold');
+        ctl = (U.undo ? btn('undo', 'Undo') : '') + (shop ? btn('market', 'Buy a tile') : '') + (beast ? btn('primal', 'Summon') : '') + (E.canGrow(S) ? '' : btn('herolv', 'Grow Hero', '', `data-i="${S.turn}"`)) + btn('end', U.warn ? `End with ${S.plays} unused?` : 'End turn', playable ? '' : 'gold');
       }
     }
     el.innerHTML = `<p>${msg}</p><div class="ctl">${ctl}</div>`;
@@ -378,7 +389,7 @@
     const got = { at: [], df: [] }, faces = k => b[k].rolls.concat(b[k].hrolls, b[k].mrolls), sum = (k, w) => got[k].reduce((t, i) => t + w(faces(k)[i]), 0);
     const tally = k => { const X = b[k], el = $('#side-' + k); if (!el) return; const all = got[k].length === faces(k).length; const some = got[k].length || all; $('.dsum', el).textContent = some ? '+' + sum(k, D.hits) : '?'; $('.ksum', el).textContent = some ? sum(k, D.deaths) : '?'; $('.total', el).textContent = X.strength + sum(k, D.hits) + (all ? '' : '+'); };
     tally('at'); tally('df');
-    const dice = k => b[k].rolls.map(f => ({ face: f, all: b[k].die === 'void' ? D.VOID_DIE : D.BATTLE_DIE, kind: 'bone' })).concat(b[k].hrolls.map(f => ({ face: f, all: fac(b[k].p).die, kind: 'hero', color: col(b[k].p) })), b[k].m.map((m, i) => ({ face: b[k].mrolls[i], all: D.MONSTERS[m].die, kind: 'beast', color: D.AURA[m] })));
+    const dice = k => b[k].rolls.map(f => ({ face: f, all: b[k].die === 'void' ? D.VOID_DIE : D.BATTLE_DIE, kind: 'bone' })).concat(b[k].hrolls.map(f => ({ face: f, all: b[k].hdie, kind: 'hero', color: col(b[k].p) })), b[k].m.map((m, i) => ({ face: b[k].mrolls[i], all: D.MONSTERS[m].die, kind: 'beast', color: D.AURA[m] })));
     const wait = {}, done = { at: new Promise(r => { wait.at = r; }), df: new Promise(r => { wait.df = r; }) };
     const tray = $('#tray') && SEPH.dice3d.tray($('#tray'), { at: { dice: dice('at'), color: col(b.at.p) }, df: { dice: dice('df'), color: col(b.df.p) } }, { speed: speed(), hot: mine ? 'at' : '', onLand: (k, i) => { got[k].push(i); tally(k); }, onSide: k => wait[k](), onPick: () => { const v = $('.verdict'); if (v) v.textContent = 'The dice are cast\u2026'; } });
     const throwDice = k => { cue('roll'); if (tray) return tray.rollAll(k); setTimeout(() => { if (gone()) return; document.querySelectorAll(`#side-${k} .die`).forEach(e => e.classList.remove('roll')); got[k] = faces(k).map((_, i) => i); tally(k); wait[k](); }, calm ? 60 : 700 / speed()); };
@@ -401,6 +412,14 @@
       <div class="row mid">${btn('close', 'View the board')}${btn('title', 'New game', 'gold')}</div></div>`, { cls: 'mid', label: 'Result' });
   }
   function guideModal(k) { modal('guide', SEPH.guide.page(k, { fig: x => patFig(x.show), house: b => buildImg(b, 'house', S ? col(S.turn) : D.FACTIONS.covenant.color), prize: prizeText }), { cls: 'mid rules', label: 'How to play' }); }
+  // a Hero grows for Sigils
+  const FACE = { 2: '2 swords', 3: '3 swords', HD: '1 sword and 1 skull', DD: '2 skulls' };
+  function growModal(i) {
+    const P = S.P[i], K = fac(i), l = E.heroLevel(P), mine = human() && !U.curtain && !U.busy && i === S.turn && E.actor(S) === i, why = l >= C.heroMax ? '' : mine ? E.canGrow(S) : 'Only on your own turn', old = E.heroDie(P)[E.weakest(P)], c = C.growCost[l + 1];
+    modal('grow', `<div class="growbox" style="--c:${col(i)}">${heroImg(P.faction, 'stat3')}<div><h2>${K.hero}, level ${l}</h2>${heroCard(P.faction, 1, P).replace(/<button.*?<\/button>/, '')}</div></div>
+      ${l >= C.heroMax ? '<p>This Hero has reached the highest level.</p>' : `<h3>Level ${l + 1} costs ${c} ${c > 1 ? 'Sigils' : 'Sigil'} ${A.sigil()}</h3><p>${K.hero} gains <b>+${C.growStrength} Strength</b> and one new die face. It replaces the weakest face: ${A.die(old, 'hero xs')}</p><p class="hint">Sigils you pay no longer count for victory. Growing uses no action.</p>
+      <div class="col">${C.growFaces[l + 1].map(f => `<button class="btn ${why ? '' : 'gold'} gface" data-a="grow" data-k="${f}" ${why ? 'disabled' : ''}>${A.die(f, 'hero xs')} ${FACE[f]}</button>`).join('')}</div>${why ? `<p class="hint">${why}.</p>` : ''}`}`, { cls: 'small', label: 'Hero level' });
+  }
   // the Catalog: every piece of the game
   const pic3 = (n, c) => use3() ? G.img(n, c, 'cpic', '') : '';
   const catalogModal = k => { modal('catalog', SEPH.catalog.page(k, { rich, lvl, heroCard, fig: pic3, hero: f => heroImg(f, 'cpic'), beast: id => beastImg(id, 'cpic', D.AURA[id]), army: f => armyImg(f, 'cpic'), dragon: f => dragonImg(f, 'cpic'), pattern: x => patFig(x.show), building: b => buildImg(b, 'cpic', S ? col(S.turn) : D.FACTIONS.covenant.color),
@@ -438,7 +457,7 @@
   }
   const cue = k => SEPH.sound.play(k);
   // which sound belongs to which event
-  const CUE = { dragon: 'roar', build: 'castle', shrine: 'coins', move: 'march', tunnel: 'spell', settle: 'settle', sigil: 'sigil', siphon: 'spy', realm: 'coins', play: 'tile', draw: 'draw', recruit: 'recruit', rally: 'recruit', exile: 'hurt', summon: 'roar', rite: 'fire', pattern: 'spell', castle: 'castle', kill: 'hurt', buy: 'coins', renew: 'renew', retreat: 'march' };
+  const CUE = { grow: 'sigil', threat: 'clash', withdraw: 'march', dragon: 'roar', build: 'castle', shrine: 'coins', move: 'march', tunnel: 'spell', settle: 'settle', sigil: 'sigil', siphon: 'spy', realm: 'coins', play: 'tile', draw: 'draw', recruit: 'recruit', rally: 'recruit', exile: 'hurt', summon: 'roar', rite: 'fire', pattern: 'spell', castle: 'castle', kill: 'hurt', buy: 'coins', renew: 'renew', retreat: 'march' };
   // what the Group found. The player who found it reads a card; a rival's find is a short message
   let secretDone = null;
   const foundHtml = e => { const X = D.SECRETS[e.id], F = e.fight, dice = (a, c) => a.map(f => A.die(f, 'sm' + (c || ''))).join(''), K = F && fac(e.p);
@@ -479,7 +498,10 @@
       if (e.k === 'sigil') toast(`${A.sigil()} <b>${esc(N.name)}</b> gains ${e.n} Sigil${e.n > 1 ? 's' : ''}`, e.p);
       if (e.k === 'settle') { toast(`<b>${esc(N.name)}</b> settles in ${E.terrain(S, e.hex).name}`, e.p); render(); if (auto) await sleep(calm ? 0 : 500 / speed()); if (id !== gameId) return; }
       if (e.k === 'realm') toast(`<b>${esc(N.name)}</b> gains ${e.n} \u00c6 from ruled Realms`, e.p);
-      if (e.k === 'build') { render(); toast(`<b>${esc(N.name)}</b> builds a ${D.BUILDINGS[e.b].name} in ${E.terrain(S, e.hex).name}`, e.p); }
+      if (e.k === 'threat') { render(); toast(`<b>${esc(N.name)}</b> attacks in ${E.terrain(S, e.hex).name}`, e.p); }
+      if (e.k === 'grow') { render(); toast(`<b>${esc(N.name)}</b> grows to level ${e.lvl}: +${C.growStrength} Strength and a new die face`, e.p); }
+      if (e.k === 'withdraw') { if (view3 && !calm) { await view3.move([e.from, e.to], e.f, e.p, 450 / speed(), false); if (id !== gameId) return; } toast(`<b>${esc(N.name)}</b> withdraws to ${E.terrain(S, e.to).name}. No Sigil is gained`, e.p); }
+      if (e.k === 'build') { render(); toast(`<b>${esc(N.name)}</b> ${e.lvl > 1 ? `upgrades the ${D.BUILDINGS[e.b].name} to level ${e.lvl}` : 'builds a ' + D.BUILDINGS[e.b].name} in ${E.terrain(S, e.hex).name}`, e.p); }
       if (e.k === 'dragon' && !ev.some(x => x.k === 'battle')) { if (!U.hold) render(); toast(`${dragonImg(N.faction, 'ic')} <b>${esc(N.name)}</b>: ${C.dragon} armies become a Dragon`, e.p); }
       if (e.k === 'shrine') toast(`Shrines give <b>${esc(N.name)}</b> ${e.n} \u00c6`, e.p);
       if (e.k === 'siphon') toast(`${A.spy('ic')} Spies of <b>${esc(N.name)}</b> steal ${e.n} \u00c6`, e.p);
@@ -506,14 +528,14 @@
     const undo = U.undo; U = fresh(); U.busy = true; U.undo = undo;
     if (a.t === 'play' || a.t === 'channel' || a.t === 'summon') U.undo = before;
     // information was revealed or fixed, so there is no going back past this point
-    if (ev.some(x => x.k === 'battle' || x.k === 'secret' || x.k === 'peek' || x.k === 'retreat' || x.k === 'buy' || x.k === 'settle' || x.k === 'rite' || x.k === 'turn' || x.k === 'draw')) U.undo = null;
+    if (ev.some(x => x.k === 'threat' || x.k === 'battle' || x.k === 'secret' || x.k === 'peek' || x.k === 'retreat' || x.k === 'buy' || x.k === 'settle' || x.k === 'rite' || x.k === 'turn' || x.k === 'draw')) U.undo = null;
     save();
     await animate(ev); if (id !== gameId) return false;
     U.busy = false;
     if (turn !== S.turn) U.curtain = human() && humans() > 1;
     render();
     if (S.winner >= 0) { save(); await sleep(400); if (id === gameId) resultModal(); }
-    else if (human() && !U.curtain && !S.pending.length && !S.retreat) {
+    else if (human() && !U.curtain && !S.pending.length && !S.retreat && !S.defend) {
       if (a.t === 'rite') offering = true; if (inRite()) riteModal();
       else if (offering) { offering = false; if (S.market.some(t => !E.canBuy(S, t.u))) marketModal(); }      // after a Rite the Conclave opens
     } else if (a.t === 'rite') offering = human(); else if (a.t === 'end') offering = false;
@@ -526,7 +548,7 @@
       while (U.modal && id === gameId) await sleep(200);      // wait while the player reads something
       if (id !== gameId || !S) return;
       const ok = await act(AI.next(S, S.P[E.actor(S)].ai));
-      if (!ok && id === gameId && S.winner < 0) await act(S.retreat ? { t: 'retreat', hex: S.retreat.opts[0] } : S.pending.length ? { t: 'skip' } : S.phase === 'pattern' ? { t: 'pattern', id: S.pats[0] } : S.phase === 'rite' ? { t: 'rite', sac: [S.P[S.turn].tower.findIndex(Boolean)] } : { t: 'end' });
+      if (!ok && id === gameId && S.winner < 0) await act(S.defend ? { t: 'stand' } : S.retreat ? { t: 'retreat', hex: S.retreat.opts[0] } : S.pending.length ? { t: 'skip' } : S.phase === 'pattern' ? { t: 'pattern', id: S.pats[0] } : S.phase === 'rite' ? { t: 'rite', sac: [S.P[S.turn].tower.findIndex(Boolean)] } : { t: 'end' });
     }
     if (id === gameId && S && human() && !U.curtain && inRite() && !S.pending.length) riteModal();
   }
@@ -536,6 +558,7 @@
     if (!human() || U.busy || U.curtain) return;
     const p = S.turn, e = S.pending[0], h = S.hex[i];
     if (S.phase === 'setup') { if (E.settleSpots(S).includes(i)) doAct({ t: 'settle', hex: i }); return; }
+    if (S.defend) { if (S.defend.opts.includes(i)) doAct({ t: 'withdraw', hex: i }); return; }
     if (S.retreat) { if (S.retreat.opts.includes(i)) doAct({ t: 'retreat', hex: i }); return; }
     if (U.summon >= 0) { if (E.summonSpots(S, p).includes(i)) doAct({ t: 'summon', id: U.summon, hex: i }); return; }
     if (!e) return;
@@ -548,7 +571,7 @@
       if (i === U.from) { U.from = -1; U.target = -1; } else if (h.o === p) { U.from = i; U.target = -1; U.f = { a: h.a, h: h.h, m: h.m.slice() }; }
       render();
     } else if (e.k === 'recruit') { if (E.recruitSpots(S, p, e).includes(i)) doAct({ t: 'recruit', hex: i, n: U.n }); }
-    else if (e.k === 'build') { if (E.buildSpots(S, p).includes(i)) doAct({ t: 'build', hex: i }); }
+    else if (e.k === 'build') { if (E.buildSpots(S, p, e.b).includes(i)) doAct({ t: 'build', hex: i }); }
     else if (e.k === 'tunnel') { if (E.tunnelSpots(S, e.from).includes(i)) doAct({ t: 'tunnel', to: i }); }
     else if (e.k === 'kill') { if (E.killTargets(S, p).includes(i)) doAct({ t: 'kill', hex: i }); }
     else if (e.k === 'spy') {
@@ -574,6 +597,9 @@
       case 'faction': return heroModal(+d.i);
       case 'pickhero': { const s = setup.seats[d.i], o = setup.seats.find(x => x.faction === d.f); if (o) o.faction = s.faction; s.faction = d.f; return title(); }
       case 'secretok': if (secretDone) secretDone(); return;
+      case 'stand': return doAct({ t: 'stand' });
+      case 'herolv': return growModal(+d.i);
+      case 'grow': closeModal(); return doAct({ t: 'grow', face: isNaN(d.k) ? d.k : +d.k });
       case 'gohome': return doAct({ t: 'retreat', hex: S.P[S.retreat.p].home });
       case 'take': U.f.a = Math.max(0, Math.min(S.hex[U.from].a, U.f.a + +d.n)); return refit();
       case 'takeall': { const h = S.hex[U.from]; U.f = { a: h.a, h: h.h, m: h.m.slice() }; return refit(); }
@@ -645,7 +671,7 @@
     if (ev.target.matches('.seat select')) { const s = setup.seats[ev.target.dataset.i]; s.on = ev.target.value !== 'off' ? 1 : 0; if (s.on) s.ai = ev.target.value; title(); }
   });
   document.addEventListener('keydown', ev => {
-    if (ev.key === 'Escape' && U) { if (['primal', 'guide', 'catalog', 'menu', 'sound', 'peek', 'result', 'bag', 'market', 'heroes'].includes(U.modal)) click({ dataset: { a: 'close' } }); else if (S && !U.modal) click({ dataset: { a: 'cancel' } }); }
+    if (ev.key === 'Escape' && U) { if (['primal', 'guide', 'catalog', 'grow', 'menu', 'sound', 'peek', 'result', 'bag', 'market', 'heroes'].includes(U.modal)) click({ dataset: { a: 'close' } }); else if (S && !U.modal) click({ dataset: { a: 'cancel' } }); }
     if ((ev.key === 'Enter' || ev.key === ' ') && ev.target.dataset && ev.target.dataset.hex !== undefined) { ev.preventDefault(); pickHex(+ev.target.dataset.hex); }
     if (ev.key === 'Escape' && !U) closeModal();
   });
@@ -660,5 +686,5 @@
     tip.style.left = Math.max(4, Math.min(m.width - 250, x + 16)) + 'px'; tip.style.top = (y > m.height * .62 ? y - tip.offsetHeight - 12 : y + 18) + 'px';
   });
   title();
-  SEPH.debug = { get S() { return S; }, get U() { return U; } };
+  SEPH.debug = { render, get S() { return S; }, get U() { return U; } };
 })();

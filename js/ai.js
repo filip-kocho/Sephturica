@@ -11,9 +11,11 @@
     veilwalk: 2.4, nighttithe: 3, rootpath: 3.4, grovecall: 3.2, vanguard: 3.4, winterlevy: 3.2, wildcharge: 3.6, stoke: 3.8, caravan: 3.4, mirage: 3.6, beastrite: 3, poisonfen: 3, shieldwall: 2.8, deepforge: 3.2,
     thronebreaker: 8, eternalwar: 9.5, legioncrown: 8.5, nexusheart: 8, primalgate: 6.5, shadowregent: 7 };
 
+  const BUILT = { tower: [0, 2.8, 5.2, 7.4], shrine: [0, 4.5, 9, 13.5], gate: [0, 2.8, 5.6, 8], hideout: [0, 2.8, 5.2, 7.4], citadel: [0, 5, 10, 15] };      // worth of a building by level
+
   function power(s, i) {
     const h = s.hex[i]; if (h.o < 0) return 0;
-    return h.a * 0.95 + (h.h ? D.FACTIONS[s.P[h.o].faction].strength + 1 : 0) + h.m.reduce((t, id) => t + D.MONSTERS[id].tier * 0.6 + 1, 0) + (E.HEX[i].nexus ? C.nexusDefense * 0.5 : 0) + (E.covered(s, i, 'tower') ? C.watchStrength : 0);
+    return h.a * 0.95 + (h.h ? E.heroStr(s.P[h.o]) + 1 : 0) + h.m.reduce((t, id) => t + D.MONSTERS[id].tier * 0.6 + 1, 0) + (E.HEX[i].nexus ? C.nexusDefense * 0.5 : 0) + C.watchStrength[E.covered(s, i, 'tower')] + C.citadelStrength[E.covered(s, i, 'citadel')];
   }
   function sideScore(s, p) {
     const P = s.P[p]; let v = 0;
@@ -43,7 +45,8 @@
       }
       if (h.h && !home) v += 1;
     });
-    for (const i of E.buildings(s, p)) { const b = s.b[i], n = E.HEX[i].realm * 7; v += (C.aiBuild || { shrine: 4.5, tower: 1.8, hideout: 1.6, gate: 1.6, temple: 0 })[b] + (b === 'gate' && ++gates > 1 ? 2 : 0) + (s.hex[n].o === p && b !== 'shrine' && b !== 'temple' && s.hex[n].h ? 0.5 : 0); if (b === 'tower' || b === 'hideout') for (const j of E.NB[n]) if (j !== i && s.b[j] === b) v -= 0.8; }      // a second one beside the same Nexus adds little
+    for (const i of E.buildings(s, p)) { const b = s.b[i], l = E.levelOf(s, i); v += BUILT[b][l] + (b === 'gate' && ++gates > 1 ? 1 : 0); }
+    v += [0, 0, 6, 10][E.heroLevel(P)];
     // buried secrets: shards, those it has looked at, and those within reach of its Groups
     v += (P.shards || 0) * 3;
     (s.tok || []).forEach((t, i) => { if (!t) return; let d = 9; s.hex.forEach((h, j) => { if (h.o === p) d = Math.min(d, E.DIST[i][j]); }); if (t.seen.includes(p)) v += d <= 3 ? 0.5 : 0.2; if (d <= 2) v += t.k === 'beast' ? 0 : d === 1 ? 0.5 : 0.25; });
@@ -86,21 +89,30 @@
     } else if (e.k === 'recruit') E.recruitSpots(s, p, e).forEach(hex => { A.push({ t: 'recruit', hex, n: e.n }); if (e.n > 2) A.push({ t: 'recruit', hex, n: 2 }); });
     else if (e.k === 'spy') { const o = E.spyOptions(s, p); o.place.filter(i => s.P[p].faction === 'covenant' || E.HEX[i].nexus || s.hex[i].h || s.hex[i].a > 2).forEach(to => A.push({ t: 'spy', op: 'place', to })); o.remove.forEach(to => A.push({ t: 'spy', op: 'remove', to })); [...new Map(o.peek.map(i => [E.HEX[i].realm, i])).values()].forEach(to => A.push({ t: 'spy', op: 'peek', to }));
       const idle = o.from.filter(i => !(E.HEX[i].nexus && s.hex[i].o >= 0)).slice(0, 2); for (const from of idle) o.to.filter(i => E.HEX[i].nexus).forEach(to => A.push({ t: 'spy', op: 'move', from, to })); }
-    else if (e.k === 'build') E.buildSpots(s, p).forEach(hex => A.push({ t: 'build', hex }));
+    else if (e.k === 'build') E.buildSpots(s, p, e.b).forEach(hex => A.push({ t: 'build', hex }));
     else if (e.k === 'tunnel') E.tunnelSpots(s, e.from).forEach(to => A.push({ t: 'tunnel', to }));
     else if (e.k === 'kill') E.killTargets(s, p).forEach(hex => A.push({ t: 'kill', hex }));
     return A;
   }
   let salt = 1;
   function tryAct(s, a, p, deep) {
-    const n = a.fight || (a.t === 'march' && (E.secretAt(s, a.to) || {}).k === 'beast') ? 4 : 1; let sum = 0;
+    const n = a.fight || (a.t === 'march' && (E.secretAt(s, a.to) || {}).k === 'beast') ? 4 : 1; let sum = 0, guess = null;
     for (let i = 0; i < n; i++) {
       const c = E.clone(s); c.rng = (salt = (salt * 48271) % 2147483647) | 0;
       if (E.act(c, a)) return -1e9;
+      if (c.defend) { if (!guess) guess = { w: quickDefend(c) }; E.act(c, guess.w); }
       if (c.retreat) E.act(c, { t: 'retreat', hex: quickRetreat(c) });
       sum += (deep && c.winner < 0 && c.pending.length ? bestStep(c, p, false).v : evaluate(c, p)) + (c.winner < 0 && c.turn === p ? 2.2 * Math.max(0, c.plays + (a.t === 'play' || a.t === 'channel' ? 1 : 0) - s.plays) + 0.7 * Math.max(0, c.P[p].hand.length - s.P[p].hand.length + 1) : 0);
     }
     return sum / n;
+  }
+  // Stand or withdraw: a guess for the look-ahead of the attacker, and the real choice of the defender
+  const away = s => { const R = s.defend, own = R.opts.find(i => s.hex[i].o === R.p); return { t: 'withdraw', hex: own !== undefined ? own : R.opts[0] }; };
+  function quickDefend(s) { const R = s.defend; return E.odds(s, R.ap, R.f, R.hex, R.step.atk || 0, R.step.src, 40).win > 0.66 ? away(s) : { t: 'stand' }; }
+  function defend(s) {
+    const R = s.defend, N = 10; let stand = 0;
+    for (let i = 0; i < N; i++) { const c = E.clone(s); c.rng = (salt = (salt * 48271) % 2147483647) | 0; E.act(c, { t: 'stand' }); if (c.retreat) E.act(c, { t: 'retreat', hex: quickRetreat(c) }); stand += evaluate(c, R.p) / N; }
+    return R.opts.map(hex => { const c = E.clone(s); E.act(c, { t: 'withdraw', hex }); return [evaluate(c, R.p), { t: 'withdraw', hex }]; }).concat([[stand, { t: 'stand' }]]).sort((a, b) => b[0] - a[0])[0][1];
   }
   // where a beaten Group goes: a guess for the look-ahead, and the real choice
   const quickRetreat = s => { const R = s.retreat, own = R.opts.find(i => s.hex[i].o === R.p); return own !== undefined ? own : R.opts.includes(s.P[R.p].home) ? s.P[R.p].home : R.opts[0]; };
@@ -114,7 +126,7 @@
     return best;
   }
   // Tower Patterns: what each is worth, and the average worth of a Tower that is still being filled
-  const PATTERN = { council: 1.8, pairs: 3.8, mirror: 2.6, crown: 2.2, dominion: 12 };
+  const PATTERN = { tower: 3, shrine: 4.5, gate: 2.8, hideout: 3, citadel: 5 };
   const hope = new Map();
   function patternHope(P, slot, card) {
     const c = E.colours(P); c[slot] = E.suitOf(card); const left = c.filter(x => !x).length; if (left > 4) return 0;
@@ -160,6 +172,7 @@
   }
   function next(s, level) {
     s = E.blind(s, E.actor(s));
+    if (s.defend) return defend(s);
     if (s.retreat) return retreat(s);
     if (s.phase === 'setup') return settle(s);
     const p = s.turn, P = s.P[p], noise = level === 'novice' ? 5 : 0.3;
@@ -167,14 +180,18 @@
     if (s.phase === 'pattern') return s.pats.map(id => ({ v: tryAct(s, { t: 'pattern', id }, p, true), a: { t: 'pattern', id } })).sort((a, b) => b.v - a.v)[0].a;
     if (s.pending.length) return bestStep(s, p, true).a;
 
+    if (!E.canGrow(s)) {      // a Sigil is worth more as growth while the game is young
+      const l = E.heroLevel(P) + 1, rest = Math.min(...s.P.map(x => s.target - x.sig)) / s.target;
+      if (rest > (l === 2 ? 0.5 : 0.6)) return { t: 'grow', face: C.growFaces[l][Math.random() < 0.6 ? 0 : 1] };
+    }
     const base = evaluate(s, p); let best = { v: -1e9, a: { t: 'end' } };
     const seen = new Set();
     if (s.plays > 0) for (const c of P.hand) {
       const key = c.c; if (seen.has(key)) continue; seen.add(key);
-      const tiers = new Set();
+      const tiers = new Map();
       for (const slot of E.openSlots(P)) {
-        const tier = E.SLOT_TIER[slot], kind = tier + '/' + E.links(P, slot, c.c); if (tiers.has(kind)) continue; tiers.add(kind);
-        const v = tryAct(s, { t: 'play', u: c.u, slot }, p, true) + patternHope(P, slot, c) + 1.2 + Math.random() * noise; if (v > best.v) best = { v, a: { t: 'play', u: c.u, slot } };
+        const tier = E.SLOT_TIER[slot], kind = tier + '/' + E.links(P, slot, c.c); const full = P.tower.filter(Boolean).length > 4; if (full || !tiers.has(kind)) tiers.set(kind, tryAct(s, { t: 'play', u: c.u, slot }, p, true));      // the place matters only for patterns
+        const v = tiers.get(kind) + patternHope(P, slot, c) + 1.2 + Math.random() * noise; if (v > best.v) best = { v, a: { t: 'play', u: c.u, slot } };
       }
       const v = tryAct(s, { t: 'channel', u: c.u }, p, false) + Math.random() * noise; if (v > best.v) best = { v, a: { t: 'channel', u: c.u } };
     }

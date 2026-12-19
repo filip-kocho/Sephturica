@@ -160,3 +160,13 @@ footer{justify-content:end}#prompt{align-items:flex-end;text-align:right;border-
 @media (max-width:640px){.cgrid,.cgrid.one{grid-template-columns:minmax(0,1fr)}.cpic{width:64px;height:64px}.cpic.flat{width:44px;height:44px;margin:0 10px}.cpat .patfig{width:54px;height:50px}.cpat .cpic{width:52px;height:52px}.cherorow{align-items:start}.citem{gap:10px;padding:9px 10px}.citem li{grid-template-columns:52px 1fr;gap:6px}}
 .catalog .herocard p{font-size:14px;max-width:none}.catalog .hint{max-width:none}
 @media (max-width:1080px){header nav{flex-wrap:wrap}}@media (max-width:480px){header nav{width:100%;gap:5px}header nav .btn{padding:5px 7px;font-size:12px}}
+
+/* Hero levels and building levels */
+.hlv{font:700 11px var(--body);color:#ffe9a8;background:#2a1c08;border:1px solid #8d6a2c;border-radius:4px;padding:2px 6px;cursor:pointer;margin-left:4px;white-space:nowrap}.hlv:hover{border-color:#f0cf7a}
+.growbox{display:flex;gap:14px;align-items:center}.growbox>div{flex:1}.gface{display:flex;align-items:center;justify-content:center;gap:10px}.gface .die.xs{width:30px;height:30px}
+.blv{list-style:none;margin:6px 0 0;padding:0}.blv li{display:flex;gap:8px;margin:3px 0}.blv b{flex:0 0 52px;color:var(--gold2)}
+.hdie{flex-wrap:wrap;align-items:center;min-width:0}.herocard{grid-template-columns:auto minmax(0,1fr)}
+@media (max-width:1080px){#hand:has(>.back){display:none}.player{min-width:0}.hlv{margin-left:0}}
+@media (max-width:480px){.player .hdie .die.xs{width:18px;height:18px}.hlv{font-size:10px;padding:1px 5px}}
+@media (min-width:1081px){.player .hdie{gap:1px}.player .hdie .die.xs{width:17px;height:17px}}
+@media (max-height:780px),(max-width:1300px){#hand .tart{width:44px;height:44px}#hand .tile .fx{font-size:10.500px;gap:1px}#hand .tile .sac{font-size:9.800px;line-height:1.1}#hand .tile .lv+span{letter-spacing:-.1px}}

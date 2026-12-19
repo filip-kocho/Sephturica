@@ -4,6 +4,18 @@ Your rulebook (`SEPHTURICA.docx`) is the source. This file lists every rule I ch
 
 **To play:** open `index.html` in a browser. No installation or internet is needed.
 
+## Version 23: Heroes grow, themed patterns, building levels, Stand or withdraw
+
+- **Heroes grow for Sigils.** On your own turn, with no action: level 2 costs 1 Sigil, level 3 costs 2. Each level gives +1 Strength and one new die face, chosen from two (2 swords or sword and skull; then 3 swords or 2 skulls). The new face replaces the weakest one. Paid Sigils no longer count for victory.
+- **One building of each kind.** Watchtower, Shrine, Gate and Hideout stand beside a Nexus. The same pattern again upgrades the building, up to level 3. After that the pattern gives 2 Æ.
+- **The fifth pattern upgrades a Nexus** to a Citadel, levels 1 to 3: more Strength for its defender and more Æ each turn. Whoever takes the Nexus takes the Citadel. It replaces the Temple.
+- **Patterns look like what they build.** Watchtower: Espionage on top, 2 Recruits below. Shrine: Gather on top, 2 more Gathers. Gate: March in both bottom corners. Hideout: 2 Espionage in the bottom row and a Recruit. Citadel: Gather on top, and Recruit, March and Espionage in the bottom row. The first draft fixed the exact place of every colour, and computers completed only 1 to 5 patterns per game, so most colours may now lie anywhere in their part of the Tower.
+- **Stand or withdraw.** Before any dice, the defender may leave with the whole Group to a free or own hex beside it. Nobody dies, the attacker takes the hex and gains no Sigil. Not into the attackers' origin hex, not into a rival castle.
+- **Nobody withdraws from a Nexus, and a battle on a Nexus gives 1 more Sigil.** Without these two limits there were only 0 to 5 battles per game and almost no Sigils.
+- The computer copies its game state by hand instead of through JSON, which makes it several times faster.
+
+**For the printed game:** give each Hero a die with removable faces, or 6 small face tiles on the Hero board and an ordinary D6. Buildings need a level marker (1 to 3 pips or stacked bases), and each Nexus ring needs a golden crown for the Citadel.
+
 ## Version 22: full Towers, an endless Conclave, the Catalog
 - **Patterns are full Towers of 6 tiles.** Every picture shows all six hexes. Grey = any colour. The rules are the same: a Tower with an empty slot never raises a building.
 - **The Conclave never runs out.** It always shows 3 Acolytes, 2 Masters and 1 Relic. When a deck is empty, a new set with one of each of its designs is shuffled in (`refill` in engine.js, `s.extra` counts these tiles). Before, there were 22 Acolytes and 14 Masters, while one game used up to 44 and 14.

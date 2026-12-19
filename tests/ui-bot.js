@@ -18,6 +18,9 @@ window.uiBot = async function (o) {
       const st = S.pending[0], tip = $('#coach'); if (tip && !tip.hidden) tips.add($('#coach b').textContent);
       if (D.U.modal === 'market' && a.t !== 'buy') click('[data-a=close]');
       if (a.t === 'settle') hex(a.hex);
+      else if (a.t === 'stand') { if (!/Stand or withdraw/.test($('#prompt').textContent)) throw new Error('no question'); click('[data-a=stand]'); }
+      else if (a.t === 'withdraw') { if (D.S.turn !== S.defend.p && document.querySelectorAll('#hand .tile:not(.back)').length) throw new Error('rival hand visible'); hex(a.hex); }
+      else if (a.t === 'grow') { click('#prompt [data-a=herolv]'); click(`.box [data-a=grow][data-k="${a.face}"]`); }
       else if (a.t === 'retreat') { if (D.S.turn !== S.retreat.p && document.querySelectorAll('#hand .tile:not(.back)').length) throw new Error('rival hand visible'); if (a.hex === S.P[S.retreat.p].home && S.retreat.opts.includes(a.hex)) click('[data-a=gohome]'); else hex(a.hex); }
       else if (a.t === 'buy') { if (!E.buys(S)) throw new Error('bought without a sacrifice'); if (D.U.modal !== 'market') click('#market [data-a=market]'); click(`.box [data-a=buy][data-u="${a.u}"]`); } else
       if (a.t === 'build') hex(a.hex);

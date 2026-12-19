@@ -219,14 +219,14 @@
       // show a state; figures that appear drop in, figures that leave shrink away
       // secrets: for each hex the token face to show, or nothing
       sync(S, secrets) {
-        E.NEXUS.forEach(n => { const p = E.castleOf(S, n), old = castles.get(n); if (p < 0 ? old === undefined : old === p) return; const [x, z] = at(n);      // the castle ring closes around the whole Nexus hex
+        E.NEXUS.forEach(n => { const p = E.castleOf(S, n), lv = p < 0 ? 0 : E.levelOf(S, n), is = p + '/' + lv, old = castles.get(n); if (p < 0 ? old === undefined : old === is) return; const [x, z] = at(n);      // the castle ring closes around the whole Nexus hex
           for (let i = props.length; i--;) if (props[i].nx === n || props[i].castle === n) props.splice(i, 1);
-          if (p < 0) castles.delete(n); else { castles.set(n, p); props.push({ m: 'castle', castle: n, x, z, y: first || calm || old !== undefined ? -.01 : -.5, rise: 1, s: 1, yaw: 0, c: rgb(facOf(p).color) }); } dirty = 2; });
+          if (p < 0) castles.delete(n); else { castles.set(n, is); props.push({ m: lv ? 'b_citadel' : 'castle', castle: n, x, z, y: first || calm || old !== undefined ? -.01 : -.5, rise: 1, s: 1, yaw: 0, c: rgb(facOf(p).color) }); } dirty = 2; });
         for (let r = 0; r < 7; r++) { const o = E.ruler(S, r); if (o !== rule[r]) { rule[r] = o; if (o >= 0) R.raw('rule' + r, borders(r, rgb(facOf(o).color).map(v => v * v * .8))); dirty = 2; } }
-        const now = performance.now(), want = new Set(); built = (S.b || []).slice();
+        const now = performance.now(), want = new Set(); built = (S.b || []).map((b, i) => (E.HEX[i].nexus ? '' : b));
         // a building stands at the back of its hex, in the colour of whoever holds it or has its Nexus; grey when nobody does
-        built.forEach((b, i) => { const o = S.hex[i].o, w = b ? E.buildOwner(S, i) : -1, id = b ? b + o + '/' + w : '', old = houses.get(i); if ((old || '') === id) return; for (let k = props.length; k--;) if (props[k].house === i) props.splice(k, 1); dirty = 2; if (!b) return houses.delete(i); houses.set(i, id); const [x, z] = at(i);
-          props.push({ m: 'b_' + b, house: i, x: x + (o < 0 ? 0 : .4), z: z + (o < 0 ? .02 : -.2), y: first || calm || (old && old.startsWith(b)) ? -.01 : -.5, rise: 1, s: o < 0 ? 1 : .86, yaw: o < 0 ? 0 : -.2, c: w < 0 ? [.62, .6, .64] : rgb(facOf(w).color) }); });
+        built.forEach((b, i) => { const o = S.hex[i].o, w = b ? E.buildOwner(S, i) : -1, lv = b ? E.levelOf(S, i) : 0, id = b ? b + o + '/' + w + '/' + lv : '', old = houses.get(i); if ((old || '') === id) return; for (let k = props.length; k--;) if (props[k].house === i) props.splice(k, 1); dirty = 2; if (!b) return houses.delete(i); houses.set(i, id); const [x, z] = at(i);
+          props.push({ m: 'b_' + b, house: i, x: x + (o < 0 ? 0 : .4), z: z + (o < 0 ? .02 : -.2), y: first || calm || (old && old.startsWith(b)) ? -.01 : -.5, rise: 1, s: (o < 0 ? 1 : .86) * (.8 + lv * .12), yaw: o < 0 ? 0 : -.2, c: w < 0 ? [.62, .6, .64] : rgb(facOf(w).color) }); });
         for (const i of houses.keys()) if (!built[i]) { for (let k = props.length; k--;) if (props[k].house === i) props.splice(k, 1); houses.delete(i); dirty = 2; }
         owners = S.hex.map(h => h.o); buried = secrets || [];
         // a secret token lies in the middle of a free hex, and behind the figures of a Group
