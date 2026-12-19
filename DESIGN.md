@@ -4,6 +4,12 @@ Your rulebook (`SEPHTURICA.docx`) is the source. This file lists every rule I ch
 
 **To play:** open `index.html` in a browser. No installation or internet is needed.
 
+## Version 25: a new first page, and a 2D/3D button
+
+- The cover art is cut into a logo (`assets/logo.png`) and a scene (`assets/scene.jpg`). The scene fills the first page and the loading screen. The first page only offers Play (or Continue and New game), Learn to play, Rules, Catalog and music.
+- Seats, Heroes and length moved to a second page, "New game", with one card per seat.
+- **2D map / 3D map** button beside Catalog in the game. The choice is remembered.
+
 ## Version 24: calm map music, war drums in battle
 
 - The orchestra recordings sounded like a film. The map now has three quiet pieces without a strong melody, set to the same low loudness. When a battle starts the map music fades out, and then war drums begin. They end with the battle, and the map music continues where it stopped (`battle` in sound.js).

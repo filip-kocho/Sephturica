@@ -33,26 +33,29 @@
   const humans = () => S.P.filter(p => !p.ai).length;
 
   /* ================= setup screen ================= */
-  const setup = { len: 'standard', seats: [
+  const setup = { view: 'home', len: 'standard', seats: [
     { on: 1, ai: '', faction: 'covenant', name: 'Player 1' }, { on: 1, ai: 'adept', faction: 'emberborn', name: 'Player 2' },
     { on: 0, ai: 'adept', faction: 'pact', name: 'Player 3' }, { on: 0, ai: 'adept', faction: 'legion', name: 'Player 4' }] };
   function title() {
     gameId++; S = null; SEPH.sound.battle(false); closeModal(); if (view3) { view3.stop(); view3 = null; }
     const saved = store.get(SAVE), on = setup.seats.filter(s => s.on).length;
-    app.className = 'title';
-    app.innerHTML = `<div class="cover"><img src="assets/cover.jpg" alt="Sephturica: Thrones of the Seven Nexuses. Four heroes look toward a spire of violet light."></div>
-    <form class="setup" autocomplete="off"><h1>Sephturica</h1><p class="lead">Build your Nexus Tower, rent primal beasts, and hold the Thrones of the Seven Nexuses.</p>
-      <div class="newbie"><div><b>New to Sephturica?</b><span>Play a short guided game. It explains each step.</span></div><button type="button" class="btn" data-a="learn">Learn by playing</button></div>
-      ${saved ? '<button type="button" class="btn gold wide" data-a="resume">Continue saved game</button>' : ''}
-      <fieldset><legend>Seats</legend>${setup.seats.map((s, i) => `<div class="seat ${s.on ? '' : 'off'}" style="--c:${D.FACTIONS[s.faction].color}">
-        <button type="button" class="crestbtn" data-a="faction" data-i="${i}" ${s.on ? '' : 'disabled'} aria-label="Choose another Hero, now ${D.FACTIONS[s.faction].hero}">${heroImg(s.faction, 'seatfig')}</button>
-        <div class="seatmain"><b>${D.FACTIONS[s.faction].hero}</b><span>${D.FACTIONS[s.faction].name}</span>${s.on ? heroCard(s.faction, 1) : '<small>Empty seat</small>'}</div>
+    app.className = 'title ' + setup.view;
+    const art = '<div class="scene" aria-hidden="true"><i class="beam"></i><i class="motes"></i></div>', logo = '<h1 class="logo"><img src="assets/logo.png" width="760" height="270" alt="Sephturica: Thrones of the Seven Nexuses"></h1>';
+    // first page: the art, the name and what you can do
+    if (setup.view === 'home') { app.innerHTML = `${art}${logo}<nav class="home" aria-label="Main menu">
+      <p>Seven Nexuses. One throne.</p>
+      <div class="main">${saved ? '<button class="btn gold big" data-a="resume">Continue</button><button class="btn big" data-a="newgame">New game</button>' : '<button class="btn gold big" data-a="newgame">Play</button>'}<button class="btn big" data-a="learn">Learn to play</button></div>
+      <div class="more"><button data-a="guide">Rules</button><button data-a="catalog">Catalog</button><button data-a="sound">Music and sounds</button></div></nav>`; return; }
+    // second page: who plays, and how long
+    app.innerHTML = `${art}<form class="setup" autocomplete="off"><header><button type="button" class="btn" data-a="title">Back</button><h2>New game</h2></header>
+      <div class="seats">${setup.seats.map((s, i) => { const K = D.FACTIONS[s.faction]; return `<div class="seat ${s.on ? '' : 'off'}" style="--c:${K.color}">
+        <button type="button" class="crestbtn" data-a="faction" data-i="${i}" ${s.on ? '' : 'disabled'} aria-label="Choose another Hero, now ${K.hero}">${heroImg(s.faction, 'seatfig')}${s.on ? '<span>Change Hero</span>' : ''}</button>
+        <b>${s.on ? K.hero : 'Empty seat'}</b><small>${s.on ? K.name : '&nbsp;'}</small>${s.on ? heroCard(s.faction) : ''}
         <select data-i="${i}" aria-label="Who plays seat ${i + 1}">${[['', 'Person'], ['novice', 'Computer: Novice'], ['adept', 'Computer: Adept'], ...(i > 1 ? [['off', 'Empty']] : [])]
-          .map(([v, t]) => `<option value="${v}" ${(s.on ? s.ai : 'off') === v ? 'selected' : ''}>${t}</option>`).join('')}</select></div>`).join('')}
-        <p class="hint">Click a Hero to choose from all ${Object.keys(D.FACTIONS).length}.</p></fieldset>
-      <fieldset><legend>Length</legend><div class="seg">${Object.entries(C.targets).map(([k, v]) => `<button type="button" data-a="len" data-k="${k}" aria-pressed="${setup.len === k}">${k[0].toUpperCase() + k.slice(1)}<small>${v} Sigils</small></button>`).join('')}</div>
-        <p class="hint">You can also win by holding ${E.throneFor(on, C.targets[setup.len])} Nexuses until your next turn.</p></fieldset>
-      <div class="row"><button type="button" class="btn gold" data-a="start">${saved ? 'Start a new game' : 'Begin'}</button><button type="button" class="btn" data-a="guide">How to play</button><button type="button" class="btn" data-a="catalog">Catalog</button></div></form>`;
+          .map(([v, t]) => `<option value="${v}" ${(s.on ? s.ai : 'off') === v ? 'selected' : ''}>${t}</option>`).join('')}</select></div>`; }).join('')}</div>
+      <div class="length"><div class="seg" role="group" aria-label="Length">${Object.entries(C.targets).map(([k, v]) => `<button type="button" data-a="len" data-k="${k}" aria-pressed="${setup.len === k}">${k[0].toUpperCase() + k.slice(1)}<small>${v} Sigils</small></button>`).join('')}</div>
+        <p>Win with <b>${C.targets[setup.len]} Sigils</b>, or hold <b>${E.throneFor(on, C.targets[setup.len])} Nexuses</b> until your next turn.${saved ? ' A new game replaces your saved game.' : ''}</p>
+        <button type="button" class="btn gold big" data-a="start">Start</button></div></form>`;
   }
   // choose one of the seven Heroes for a seat
   function heroModal(i) {
@@ -72,7 +75,7 @@
   /* ================= game frame ================= */
   function frame() {
     app.innerHTML = `<header><button class="brand" data-a="menu">Sephturica</button><div id="status"></div>
-      <nav><button class="btn sm" data-a="primal">The Primal</button><button class="btn sm" data-a="guide">Guide</button><button class="btn sm" data-a="catalog">Catalog</button><button class="btn sm" data-a="speed" id="speed"></button><button class="btn sm" data-a="sound" aria-label="Music and sounds" title="Music and sounds">${note}</button><button class="btn sm" data-a="menu">Menu</button></nav></header>
+      <nav><button class="btn sm" data-a="primal">The Primal</button><button class="btn sm" data-a="guide">Guide</button><button class="btn sm" data-a="catalog">Catalog</button>${G && G.ok ? `<button class="btn sm" data-a="flat" title="${use3() ? 'Show the map flat, in 2D' : 'Show the map with figures, in 3D'}">${use3() ? '2D map' : '3D map'}</button>` : ''}<button class="btn sm" data-a="speed" id="speed"></button><button class="btn sm" data-a="sound" aria-label="Music and sounds" title="Music and sounds">${note}</button><button class="btn sm" data-a="menu">Menu</button></nav></header>
       <aside id="left"><div id="players"></div><div id="log" tabindex="0" aria-label="Game log"></div></aside>
       <main class="${use3() ? 'three' : ''}">${use3() ? '<canvas id="gl"></canvas><svg id="map" role="group" aria-label="World map"><g id="live"></g></svg><div id="view"><button class="btn" data-a="zin" aria-label="Zoom in" title="Zoom in">+</button><button class="btn" data-a="zout" aria-label="Zoom out" title="Zoom out">\u2212</button><button class="btn" data-a="zfit" title="Show the whole board">Reset</button></div>'
         : `<svg id="map" viewBox="${A.viewBox}" role="group" aria-label="World map"><g id="land">${A.mapStatic(S.terr)}</g><g id="live"></g><g id="fx" pointer-events="none"></g></svg>`}<div id="tip"></div></main>
@@ -592,7 +595,7 @@
     const refit = () => { U.target = U.target >= 0 && E.validForce(S, S.turn, U.from, U.f) && E.reach(S, S.turn, U.from, U.f, S.pending[0].n)[U.target] ? U.target : -1; render(); };
     switch (a) {
       case 'start': return start();
-      case 'resume': try { S = JSON.parse(store.get(SAVE)); begin(); } catch (e) { store.set(SAVE, null); title(); } return;
+      case 'resume': try { S = JSON.parse(store.get(SAVE)); begin(); } catch (e) { store.set(SAVE, null); setup.view = 'home'; title(); } return;
       case 'len': setup.len = d.k; return title();
       case 'faction': return heroModal(+d.i);
       case 'pickhero': { const s = setup.seats[d.i], o = setup.seats.find(x => x.faction === d.f); if (o) o.faction = s.faction; s.faction = d.f; return title(); }
@@ -603,8 +606,10 @@
       case 'gohome': return doAct({ t: 'retreat', hex: S.P[S.retreat.p].home });
       case 'take': U.f.a = Math.max(0, Math.min(S.hex[U.from].a, U.f.a + +d.n)); return refit();
       case 'takeall': { const h = S.hex[U.from]; U.f = { a: h.a, h: h.h, m: h.m.slice() }; return refit(); }
-      case 'title': return title();
-      case 'flat': store.set('sephturica.flat', use3() ? '1' : null); closeModal(); frame(); return render();
+      case 'title': setup.view = 'home'; return title();
+      case 'newgame': setup.view = 'new'; return title();
+      case 'flat': if (U.modal && U.modal !== 'menu') return;      // never during a battle or another open window
+        store.set('sephturica.flat', use3() ? '1' : null); closeModal(); frame(); return render();
       case 'zin': return view3.zoom(1.35);
       case 'zout': return view3.zoom(1 / 1.35);
       case 'zfit': return view3.reset();

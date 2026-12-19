@@ -6,7 +6,8 @@ window.uiBot = async function (o) {
   localStorage.setItem('sephturica.speed', '30');
   const click = q => { const el = $(q); if (!el) throw new Error('missing ' + q); if (el.disabled) throw new Error('disabled ' + q); el.dispatchEvent(new MouseEvent('click', { bubbles: true })); };
   const until = async (f, what) => { for (let i = 0; i < 600; i++) { if (f()) return; if ($('[data-a=roll]')) click('[data-a=roll]'); if ($('[data-a=battleok]')) click('[data-a=battleok]'); if ($('[data-a=secretok]')) { click('[data-a=secretok]'); used.secretcard = (used.secretcard || 0) + 1; } await sleep(10); } throw new Error('timeout ' + what); };
-  for (let i = 0; i < 4; i++) { const s = document.querySelectorAll('.seat select')[i]; s.value = i < o.humans ? '' : i < o.seats ? 'adept' : 'off'; s.dispatchEvent(new Event('change', { bubbles: true })); }
+  if (!o.learn) click('[data-a=newgame]');
+  if (!o.learn) for (let i = 0; i < 4; i++) { const s = document.querySelectorAll('.seat select')[i]; s.value = i < o.humans ? '' : i < o.seats ? 'adept' : 'off'; s.dispatchEvent(new Event('change', { bubbles: true })); }
   click(o.learn ? '[data-a=learn]' : '[data-a=start]'); const t0 = Date.now(); let n = 0;
   const hex = i => click(`[data-hex="${i}"]`);
   try {
