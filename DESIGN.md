@@ -4,6 +4,10 @@ Your rulebook (`SEPHTURICA.docx`) is the source. This file lists every rule I ch
 
 **To play:** open `index.html` in a browser. No installation or internet is needed.
 
+## Version 24: calm map music, war drums in battle
+
+- The orchestra recordings sounded like a film. The map now has three quiet pieces without a strong melody, set to the same low loudness. When a battle starts the map music fades out, and then war drums begin. They end with the battle, and the map music continues where it stopped (`battle` in sound.js).
+
 ## Version 23: Heroes grow, themed patterns, building levels, Stand or withdraw
 
 - **Heroes grow for Sigils.** On your own turn, with no action: level 2 costs 1 Sigil, level 3 costs 2. Each level gives +1 Strength and one new die face, chosen from two (2 swords or sword and skull; then 3 swords or 2 skulls). The new face replaces the weakest one. Paid Sigils no longer count for victory.

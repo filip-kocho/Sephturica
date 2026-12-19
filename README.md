@@ -18,7 +18,7 @@ To play offline, download the repository and open `index.html` in a browser. No 
 The full rules are in the game under **Guide**. Design decisions and balance results are in [DESIGN.md](DESIGN.md).
 
 ## Music and sounds
-All music and sounds are in the public domain: congusbongus, Kenney and rubberduck on OpenGameArt, and orchestra recordings by the United States Marine Band on Wikimedia Commons. See [audio/CREDITS.md](audio/CREDITS.md). The note button in the game sets the volume.
+All music and sounds are in the public domain: Joth, Ruhinre, HaelDB, William Hector, Kenney and rubberduck on OpenGameArt. See [audio/CREDITS.md](audio/CREDITS.md). The note button in the game sets the volume.
 
 ## Development
 Plain HTML, CSS and JavaScript, with no build step. Node.js is only needed for the tests and for rebuilding the 3D models.

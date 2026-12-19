@@ -4,11 +4,10 @@ Everything in this folder is in the public domain: free to use, change and share
 
 | Files | Original | Performed or made by | Source |
 |---|---|---|---|
-| `music-forest.ogg` | Cathedral in the forest (ambient loop), CC0 | congusbongus | https://opengameart.org/content/cathedral-in-the-forest-ambient-loop |
-| `music-villanella.mp3` | Respighi, Ancient Airs and Dances, Suite 1: Villanella | United States Marine Band, April 11, 2010 | https://commons.wikimedia.org/wiki/File:Villanella.ogg |
-| `music-balletto.mp3` | Respighi, Ancient Airs and Dances, Suite 1: Balletto | United States Marine Band, April 11, 2010 | https://commons.wikimedia.org/wiki/File:Balletto_detto_Il_conte_Orlando.ogg |
-| `music-danse.mp3` | Debussy, Danse sacrée | United States Marine Chamber Orchestra, harp: Karen Grimsey, August 14, 2010 | https://commons.wikimedia.org/wiki/File:Danse_Sacr%C3%A9e.ogg |
+| `music-contemplation.mp3` | Contemplation, CC0 | Joth | https://opengameart.org/content/contemplation-0 |
+| `music-whispers.ogg` | Whispers in the Fog, CC0 | Ruhinre | https://opengameart.org/content/whispers-in-the-fog |
+| `music-cave.ogg` | Cave Theme, CC0 (or OGA-BY 3.0) | HaelDB | https://opengameart.org/content/cave-theme |
+| `music-drums.wav` (battles) | Horde War Drums loop, CC0 | William Hector | https://opengameart.org/content/horde-war-drums-loop |
 | `tile1–3`, `draw`, `shake`, `roll1–2` | Casino Audio, CC0 | Kenney (kenney.nl) | https://opengameart.org/content/54-casino-sound-effects-cards-dice-chips |
 | All other sounds | 80 CC0 RPG SFX | rubberduck | https://opengameart.org/content/80-cc0-rpg-sfx |
 
-The orchestra recordings are works of the United States government, and the compositions are out of copyright. They were made louder. Nothing else was changed. The game does not imply any endorsement by the performers.

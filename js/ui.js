@@ -37,7 +37,7 @@
     { on: 1, ai: '', faction: 'covenant', name: 'Player 1' }, { on: 1, ai: 'adept', faction: 'emberborn', name: 'Player 2' },
     { on: 0, ai: 'adept', faction: 'pact', name: 'Player 3' }, { on: 0, ai: 'adept', faction: 'legion', name: 'Player 4' }] };
   function title() {
-    gameId++; S = null; closeModal(); if (view3) { view3.stop(); view3 = null; }
+    gameId++; S = null; SEPH.sound.battle(false); closeModal(); if (view3) { view3.stop(); view3 = null; }
     const saved = store.get(SAVE), on = setup.seats.filter(s => s.on).length;
     app.className = 'title';
     app.innerHTML = `<div class="cover"><img src="assets/cover.jpg" alt="Sephturica: Thrones of the Seven Nexuses. Four heroes look toward a spire of violet light."></div>
@@ -446,7 +446,7 @@
     begin();
   }
   const soundModal = () => { const v = SEPH.sound.vol, row = (k, t) => `<label class="vol"><span>${t}</span><input type="range" min="0" max="100" step="5" value="${v[k]}" data-vol="${k}"><output>${v[k] ? v[k] + '%' : 'Off'}</output></label>`;
-    modal('sound', `<h2>Music and sounds</h2>${row('music', 'Music')}${row('fx', 'Sounds')}<div class="nowp"><span>Now playing<b>${SEPH.sound.name()}</b></span>${btn('nexttrack', 'Next piece', 'sm')}</div><p class="hint">\u201cCathedral in the forest\u201d by congusbongus. Respighi and Debussy played by the United States Marine Band and its Chamber Orchestra. Sounds by Kenney and rubberduck. All public domain.</p><div class="row end">${btn('close', 'Done', 'gold')}</div>`, { cls: 'small', label: 'Music and sounds' }); };
+    modal('sound', `<h2>Music and sounds</h2>${row('music', 'Music')}${row('fx', 'Sounds')}<div class="nowp"><span>Now playing<b>${SEPH.sound.name()}</b></span>${btn('nexttrack', 'Next piece', 'sm')}</div><p class="hint">Quiet music on the map, war drums in battle. Music by Joth, Ruhinre, HaelDB and William Hector. Sounds by Kenney and rubberduck. All public domain.</p><div class="row end">${btn('close', 'Done', 'gold')}</div>`, { cls: 'small', label: 'Music and sounds' }); };
   const menuModal = () => modal('menu', `<h2>Menu</h2><p>Your game saves itself on this device.</p><div class="col">${btn('close', 'Return to the game', 'gold')}${btn('guide', 'How to play')}${btn('catalog', 'Catalog')}${G && G.ok ? btn('flat', use3() ? 'Switch to the flat map' : 'Switch to the 3D board') : ''}${btn('title', 'Leave to title screen')}</div>`, { cls: 'small', label: 'Menu' });
 
   /* ================= acting and animation ================= */
@@ -493,7 +493,7 @@
       if (e.k === 'tunnel') { render(); toast(`<b>${esc(N.name)}</b> comes out of the tunnel in ${E.terrain(S, e.hex).name}`, e.p); }
       if ((e.k === 'surge' || e.k === 'draw') && !auto) toast(e.k === 'surge' ? `<b>+${e.n} Action</b> now: play another tile this turn` : `<b>+${e.n} Draw</b> now: a new tile is in your hand`, e.p);
       if (e.k === 'peek') { render(); toast(auto || humans() > 1 ? `<b>${esc(N.name)}</b> peeks at the secrets of ${realmName(e.realm)}` : `You see: ${e.at.map(i => D.SECRETS[S.tok[i].k].name).join(' and ')}`, e.p); }
-      if (e.k === 'battle') { await showBattle(e.b); if (id !== gameId) return; U.hold = false; render(); }
+      if (e.k === 'battle') { SEPH.sound.battle(true); try { await showBattle(e.b); } finally { SEPH.sound.battle(false); } if (id !== gameId) return; U.hold = false; render(); }
       if (e.k === 'retreat') { if (view3 && !calm && !ev.some(x => x.k === 'battle')) { await view3.move([e.from, e.to], e.f, e.p, 450 / speed(), false); if (id !== gameId) return; render(); } toast(`<b>${esc(N.name)}</b> ${e.to === N.home ? 'returns home' : 'retreats to ' + E.terrain(S, e.to).name}`, e.p); }
       if (e.k === 'sigil') toast(`${A.sigil()} <b>${esc(N.name)}</b> gains ${e.n} Sigil${e.n > 1 ? 's' : ''}`, e.p);
       if (e.k === 'settle') { toast(`<b>${esc(N.name)}</b> settles in ${E.terrain(S, e.hex).name}`, e.p); render(); if (auto) await sleep(calm ? 0 : 500 / speed()); if (id !== gameId) return; }
