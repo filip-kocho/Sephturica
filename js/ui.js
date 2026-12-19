@@ -39,6 +39,7 @@
     app.className = 'title';
     app.innerHTML = `<div class="cover"><img src="assets/cover.jpg" alt="Sephturica: Thrones of the Seven Nexuses. Four heroes look toward a spire of violet light."></div>
     <form class="setup" autocomplete="off"><h1>Sephturica</h1><p class="lead">Build your Nexus Tower, rent primal beasts, and hold the Thrones of the Seven Nexuses.</p>
+      <div class="newbie"><div><b>New to Sephturica?</b><span>Play a short guided game. It explains each step.</span></div><button type="button" class="btn" data-a="learn">Learn by playing</button></div>
       ${saved ? '<button type="button" class="btn gold wide" data-a="resume">Continue saved game</button>' : ''}
       <fieldset><legend>Seats</legend>${setup.seats.map((s, i) => `<div class="seat ${s.on ? '' : 'off'}" style="--c:${D.FACTIONS[s.faction].color}">
         <button type="button" class="crestbtn" data-a="faction" data-i="${i}" ${s.on ? '' : 'disabled'} aria-label="Choose another Hero, now ${D.FACTIONS[s.faction].hero}">${heroImg(s.faction, 'seatfig')}</button>
@@ -57,6 +58,7 @@
         <button type="button" class="btn sm ${me ? '' : 'gold'}" data-a="pickhero" data-i="${i}" data-f="${f}" ${me ? 'disabled' : ''}>${me ? 'Chosen' : o >= 0 ? `Swap with seat ${o + 1}` : 'Choose'}</button></article>`; }).join('')}</div>`, { cls: 'big', label: 'Choose a Hero' });
   }
   function start() {
+    store.set(TIPSKEY, null);
     const players = setup.seats.filter(s => s.on).map(s => ({ faction: s.faction, ai: s.ai || null, name: D.FACTIONS[s.faction].hero }));
     S = E.newGame({ players, target: C.targets[setup.len], seed: (Math.random() * 2 ** 31) | 0 });
     begin();
@@ -72,7 +74,7 @@
       <main class="${use3() ? 'three' : ''}">${use3() ? '<canvas id="gl"></canvas><svg id="map" role="group" aria-label="World map"><g id="live"></g></svg><div id="view"><button class="btn" data-a="zin" aria-label="Zoom in" title="Zoom in">+</button><button class="btn" data-a="zout" aria-label="Zoom out" title="Zoom out">\u2212</button><button class="btn" data-a="zfit" title="Show the whole board">Reset</button></div>'
         : `<svg id="map" viewBox="${A.viewBox}" role="group" aria-label="World map"><g id="land">${A.mapStatic(S.terr)}</g><g id="live"></g><g id="fx" pointer-events="none"></g></svg>`}<div id="tip"></div></main>
       <aside id="right"><div id="market"></div></aside>
-      <footer><div id="tower"></div><div id="patterns"></div><div id="hand"></div><div id="prompt"></div></footer>`;
+      <footer><div id="coach" role="status" hidden></div><div id="tower"></div><div id="patterns"></div><div id="hand"></div><div id="prompt"></div></footer>`;
     if (view3) view3.stop(); view3 = use3() ? G.board($('#gl'), S, facOf, place) : null;
   }
   const badge = (n, icon, t) => `<span class="stat" title="${t}">${icon}${n}</span>`;
@@ -83,11 +85,11 @@
     $('#status').innerHTML = `Round ${S.round} <i></i> First to <b>${S.target}</b> Sigils, or hold <b>${S.throne}</b> Nexuses`;
     $('#speed').textContent = 'Speed: ' + ({ 1: 'normal', 2: 'fast', 0.6: 'slow' })[speed()];
     $('#players').innerHTML = S.P.map((P, i) => `<section class="player ${i === p ? 'now' : ''} ${S.n > 3 ? 'tight' : ''}" style="--c:${col(i)}" title="${esc(fac(i).power + ': ' + fac(i).text)}">
-      ${miniTower(P)}${heroImg(P.faction, 'face')}<div><b>${esc(P.name)}</b><small>${fac(i).name}${P.ai ? ' \u00b7 ' + P.ai : ''}</small>
+      ${miniTower(P)}${heroImg(P.faction, 'face')}<div><b>${esc(P.name)}</b><small>${fac(i).name}${P.ai ? ' \u00b7 ' + P.ai : ''}</small>${P.shards ? `<span class="shards" title="${P.shards} of ${C.shardsPerSigil} Sigil shards">${Array.from({ length: C.shardsPerSigil }, (_, k) => `<svg viewBox="-6 -8 12 16" class="${k < P.shards ? 'on' : ''}"><path d="${SECRET.shard}"/></svg>`).join('')}</span>` : ''}
       <div class="pips" aria-label="${P.sig} of ${S.target} Sigils">${Array.from({ length: S.target }, (_, k) => `<i class="${k < P.sig ? 'on' : ''}"></i>`).join('')}</div>
       <div class="stats">${badge(P.sig, A.sigil(), 'Sigils')}${badge(P.ae, A.ae(), 'Aether')}<span class="stat ${E.nexuses(S, i) >= S.throne ? 'hot' : ''}" title="Nexuses held"><svg viewBox="-20 -32 40 42" class="ic"><path d="M0-30 9-10 0 8-9-10Z" fill="#c9a8ff"/><path d="M-13-8-9 2-13 8-17 2ZM13-8 17 2 13 8 9 2Z" fill="#9a71f0"/></svg>${E.nexuses(S, i)}</span>${badge(P.spies, A.spy('ic'), 'Spies in reserve')}${badge(E.deckSize(P), '<svg viewBox="0 0 48 48" class="ic"><path d="M10 6h22v32H10z" fill="currentColor" opacity=".5"/><path d="M16 12h22v32H16z" fill="currentColor"/></svg>', 'Hex tiles owned')}</div></div>${heroCard(P.faction)}${trackHtml(i)}</section>`).join('');
     $('#log').innerHTML = S.log.slice(-60).reverse().map(l => `<p class="${l.kind}">${l.p >= 0 ? `<b style="color:${col(l.p)}">${esc(S.P[l.p].name)}</b> ` : ''}${esc(l.text)}</p>`).join('');
-    renderMap(me); renderTower(own); renderPatterns(own); renderMarket(); renderPrompt(me); renderHand(own);
+    renderMap(me); renderTower(own); renderPatterns(own); renderMarket(); renderPrompt(me); renderHand(own); renderTip(me);
   }
   // the Towers of all players, small, in their panels
   const miniTower = P => { const at = [[-9, 8], [0, 8], [9, 8], [-4.5, .2], [4.5, .2], [0, -7.6]], n = P.tower.filter(Boolean).length;
@@ -101,23 +103,24 @@
     const H = {}; if (!human() || U.curtain || U.busy) return H;
     const p = S.turn, e = S.pending[0];
     if (S.phase === 'setup') { E.settleSpots(S).forEach(i => { H[i] = 'go'; }); return H; }
-    if (S.retreat) { S.retreat.opts.concat(S.P[S.retreat.p].home).forEach(i => { H[i] = 'go'; }); return H; }
+    if (S.retreat) { S.retreat.opts.forEach(i => { H[i] = 'go'; }); return H; }
     if (U.summon >= 0) { E.summonSpots(S, p).forEach(i => { H[i] = 'go'; }); return H; }
     if (!e) return H;
     if (e.k === 'march') {
       if (U.from < 0) S.hex.forEach((h, i) => { if (h.o === p) H[i] = 'own'; });
       else { H[U.from] = 'sel'; if (E.validForce(S, p, U.from, U.f)) { const r = E.reach(S, p, U.from, U.f, e.n); for (const i in r) H[i] = r[i].fight ? 'foe' : 'go'; } if (U.target >= 0) H[U.target] = 'foe aim'; }
     } else if (e.k === 'recruit') E.recruitSpots(S, p, e).forEach(i => { H[i] = 'go'; });
+    else if (e.k === 'tunnel') { E.tunnelSpots(S, e.from).forEach(i => { H[i] = 'go'; }); H[e.from] = 'sel'; }
     else if (e.k === 'kill') E.killTargets(S, p).forEach(i => { H[i] = 'foe'; });
     else if (e.k === 'spy') {
       const o = E.spyOptions(S, p), k = spyMode(o);
       if (U.spyFrom >= 0) { o.to.forEach(i => { H[i] = 'go'; }); H[U.spyFrom] = 'sel'; }
-      else (k === 'place' ? o.place : k === 'move' ? o.from : o.remove).forEach(i => { H[i] = k === 'place' ? 'go' : k === 'move' ? 'own' : 'foe'; });
+      else (k === 'place' ? o.place : k === 'peek' ? o.peek : k === 'move' ? o.from : o.remove).forEach(i => { H[i] = k === 'place' || k === 'peek' ? 'go' : k === 'move' ? 'own' : 'foe'; });
     }
     return H;
   }
-  // the three ways to use Espionage; the first possible one is preselected
-  const spyMode = o => U.spy || (o.place.length ? 'place' : o.from.length ? 'move' : 'remove');
+  // the four ways to use Espionage; the first possible one is preselected
+  const spyMode = o => U.spy || (o.place.length ? 'place' : o.peek.length ? 'peek' : o.from.length ? 'move' : 'remove');
   function tokenSvg(o, f) {
     const c = col(o), F = S.P[o].faction; let g = '';
     const items = (f.a ? 1 : 0) + (f.h ? 1 : 0); let x = items === 2 ? -13 : 0;
@@ -126,8 +129,14 @@
     f.m.forEach((id, k) => { g += `<g transform="translate(${(k - (f.m.length - 1) / 2) * 25} 25)"><circle r="12" fill="#1a1024" stroke="#e2b860" stroke-width="1.800"/><g transform="translate(-8.500 -8.500) scale(.355)" color="#f4dca4">${A.raw.MON[id]}</g></g>`; });
     return g;
   }
-  // marks a Homeland, the one castle rivals cannot enter
+  // marks a Homeland
   const homeSign = o => `<circle r="10" fill="#120c1c" stroke="${col(o)}" stroke-width="2"/><path d="M-6 0 0-5.500 6 0H4V5H1.300V1.500H-1.300V5H-4V0Z" fill="${col(o)}"/>`;
+  // buried secrets: a gold question mark, or its picture for a player who peeked
+  const SECRET = { '?': 'M-3.600-3.200A3.700 3.700 0 1 1 1.200 1Q.2 1.500 .2 3M.2 6.200V6.400', treasure: 'M0-7 5.500-1 0 7-5.500-1ZM-5.500-1H5.500', soldiers: 'M-5-6H5V1Q4.500 5 0 7-4.500 5-5 1Z', shard: 'M2-7 4.500 0-1 7-4-1Z', beast: 'M-5-6Q-5.500 1-3 6M0-7Q-.5 1 1 7M5-6Q4 1 5 6', tunnel: 'M-6 6V0A6 6 0 0 1 6 0V6ZM-2.500 6V1.500A2.500 2.500 0 0 1 2.500 1.500V6' };
+  const secretSvg = k => `<circle r="12" fill="${k === '?' ? '#3a2a12' : '#123a3a'}" stroke="${k === '?' ? '#f0c869' : '#7fe3d3'}" stroke-width="2"/><path d="${SECRET[k]}" fill="none" stroke="${k === '?' ? '#ffe7ad' : '#d6fff6'}" stroke-width="2" stroke-linecap="round" stroke-linejoin="round"/>`;
+  // whose knowledge the screen may show: the player in front of it, or the only human during a rival's turn
+  const viewer = () => (U.curtain ? -1 : humans() === 1 ? S.P.findIndex(P => !P.ai) : human() ? E.actor(S) : -1);
+  const known = i => { const t = E.secretAt(S, i), v = viewer(); return !t ? '' : v >= 0 && t.seen.includes(v) ? t.k : '?'; };
   function renderMap(me) {
     if (view3) return renderMap3();
     const H = highlights(); let g = '';
@@ -138,6 +147,7 @@
         ${home >= 0 ? `<g><circle r="33" fill="none" stroke="#160d20" stroke-width="8"/><circle r="33" fill="none" stroke="#c9bdb4" stroke-width="5" stroke-dasharray="5 2"/>${[30, 90, 150, 210, 270, 330].map(a => `<circle cx="${(33 * Math.cos(a / 57.3)).toFixed(1)}" cy="${(33 * Math.sin(a / 57.3)).toFixed(1)}" r="5.500" fill="${col(home)}" stroke="#160d20" stroke-width="1.500"/>`).join('')}${own >= 0 ? `<g transform="translate(0 -33)">${homeSign(own)}</g>` : ''}</g>` : ''}
         ${H[i] ? `<polygon class="glow" points="${A.hexPts(A.R - 5)}"/>` : ''}
         ${h.o >= 0 ? `<g class="tok" transform="translate(0 ${h.m.length ? -1 : 9})">${tokenSvg(h.o, h)}</g>` : ''}
+        ${known(i) ? `<g transform="translate(0 ${h.o >= 0 ? 34 : 0})">${secretSvg(known(i))}</g>` : ''}
         ${h.s.map((o, k) => `<g transform="translate(${-26 + k * 17} -22)"><circle r="8" fill="#120c1c" stroke="${col(o)}" stroke-width="2"/><g transform="translate(-5.500 -5.500) scale(.23)" color="${col(o)}">${A.raw.SPY}</g></g>`).join('')}</g>`;
     });
     $('#live').innerHTML = S.realms.map((_, r) => { const o = E.ruler(S, r); return o < 0 ? '' : `<path d="${A.realmEdge(r)}" fill="none" stroke="${col(o)}" stroke-width="4" stroke-linejoin="round" pointer-events="none"/>`; }).join('') + g + S.realms.map((_, r) => realmTag(r, `translate(${A.pos[r * 7].x.toFixed(1)} ${(A.pos[r * 7].y + 46).toFixed(1)})`)).join('');
@@ -149,6 +159,7 @@
     $('#live').innerHTML = S.hex.map((h, i) => `<g class="hex ${H[i] || ''}" data-hex="${i}" ${H[i] ? 'tabindex="0" role="button"' : ''} aria-label="${esc(hexLabel(i))}"><polygon class="hit"/>
       ${h.a ? `<g class="pin cnt"><circle r="10" fill="${fac(h.o).dark}" stroke="${col(h.o)}" stroke-width="2"/><text y="4.500" text-anchor="middle" class="num">${h.a}</text></g>` : ''}
       ${E.homeOwner(S, i) >= 0 ? `<g class="pin" data-k="home">${homeSign(E.homeOwner(S, i))}</g>` : ''}
+      ${known(i) ? `<g class="pin" data-k="secret">${secretSvg(known(i))}</g>` : ''}
       ${h.s.map((o, k) => `<g class="pin spy" data-k="${k}"><circle r="9" fill="#120c1c" stroke="${col(o)}" stroke-width="2"/><g transform="translate(-6 -6) scale(.25)" color="${col(o)}">${A.raw.SPY}</g></g>`).join('')}</g>`).join('') + S.realms.map((_, r) => realmTag(r, '')).join('');
     place();
   }
@@ -158,7 +169,7 @@
       if (g.dataset.realm) { const [x, z] = view3.at(g.dataset.realm * 7), q = view3.point(x, 0, z + .96), a = view3.point(x - .8, 0, z), b = view3.point(x + .8, 0, z); g.setAttribute('transform', `translate(${q[0].toFixed(1)} ${q[1].toFixed(1)}) scale(${Math.max(.6, Math.min(1.5, Math.hypot(a[0] - b[0], a[1] - b[1]) / 82)).toFixed(2)})`); continue; }
       const i = +g.dataset.hex, [x, z] = view3.at(i), P = view3.project(i), w = Math.hypot(P[1][0] - P[4][0], P[1][1] - P[4][1]), k = Math.max(.8, Math.min(1.5, w / 85));
       g.firstChild.setAttribute('points', P.map(p => p[0].toFixed(1) + ',' + p[1].toFixed(1)).join(' '));
-      for (const e of g.querySelectorAll('.pin')) { const s = e.dataset.k, q = s === 'home' ? view3.point(x - .5, .06, z + .62) : s === undefined ? view3.point(x + .5, .06, z + .62) : view3.point(x - .66 + s * .3, .3, z + .1); e.setAttribute('transform', `translate(${q[0].toFixed(1)} ${q[1].toFixed(1)}) scale(${k.toFixed(2)})`); }
+      for (const e of g.querySelectorAll('.pin')) { const s = e.dataset.k, q = s === 'home' ? view3.point(x - .5, .06, z + .62) : s === 'secret' ? view3.point(x, .06, z + (S.hex[i].o >= 0 ? .68 : .42)) : s === undefined ? view3.point(x + .5, .06, z + .62) : view3.point(x - .66 + s * .3, .3, z + .1); e.setAttribute('transform', `translate(${q[0].toFixed(1)} ${q[1].toFixed(1)}) scale(${k.toFixed(2)})`); }
     }
   }
   // the name of a Realm, in its ruler's colour
@@ -166,8 +177,9 @@
   const realmTag = (r, tr) => { const o = E.ruler(S, r); return `<g class="realm" data-realm="${r}" transform="${tr}" ${o >= 0 ? `style="--c:${col(o)}"` : ''} aria-label="${esc(realmName(r))}${o >= 0 ? ', ruled by ' + esc(S.P[o].name) : ''}"><text text-anchor="middle" y="4">${realmName(r)}</text></g>`; };
   function hexLabel(i) {
     const h = S.hex[i], T = E.terrain(S, i), ho = E.homeOwner(S, i);
-    return T.name + (E.HEX[i].nexus ? ', Nexus' : '') + (ho >= 0 ? ', Homeland of ' + S.P[ho].name : E.castleOf(S, i) >= 0 ? ', castle of ' + S.P[E.castleOf(S, i)].name : '')
+    return T.name + (E.HEX[i].nexus ? ', Nexus' : '') + (ho >= 0 ? ', Homeland of ' + S.P[ho].name + (S.round <= C.homeTruce ? ` (closed to rivals until round ${C.homeTruce + 1})` : '') : E.castleOf(S, i) >= 0 ? ', castle of ' + S.P[E.castleOf(S, i)].name : '')
       + (h.o >= 0 ? `. ${S.P[h.o].name}: ${h.a} ${h.a === 1 ? 'army' : 'armies'}${h.h ? ', Hero' : ''}${h.m.map(id => ', ' + D.MONSTERS[id].name).join('')}` : '. Unclaimed')
+      + (known(i) ? '. ' + (known(i) === '?' ? 'A buried secret: end a March here to reveal it' : `Secret you know: ${D.SECRETS[known(i)].name}. ${D.SECRETS[known(i)].text}`) : '')
       + (h.s.length ? '. ' + h.s.map(o => `Spy of ${S.P[o].name}${h.o < 0 || h.o === o ? '' : E.HEX[i].nexus || S.P[o].faction === 'covenant' ? `: steals ${C.spySteal} \u00c6 a turn, and this Group rolls ${C.spyDice} fewer army die against them` : `: this Group rolls ${C.spyDice} fewer army die against them`}`).join('. ') : '');
   }
 
@@ -249,12 +261,12 @@
     if (S.winner >= 0) { el.innerHTML = `<p><b>${esc(S.P[S.winner].name)} ascends.</b></p>${btn('result', 'See result', 'gold')}`; return; }
     if (U.curtain) { el.innerHTML = `<p>Pass the screen to <b>${esc(P.name)}</b> of the ${fac(S.turn).name}.</p>${btn('ready', 'I am ready', 'gold')}`; return; }
     if (S.retreat) {
-      const R = S.retreat, L = S.P[R.p], f = R.f, h = S.hex[L.home], over = Math.max(0, h.a + f.a - C.maxArmies);
+      const R = S.retreat, L = S.P[R.p], f = R.f, goHome = R.opts.includes(L.home), h = S.hex[L.home], over = goHome ? Math.max(0, h.a + f.a - C.maxArmies) : 0;
       if (!me) { el.innerHTML = `<p><b>${esc(L.name)}</b> chooses where to retreat\u2026</p>`; return; }
-      el.innerHTML = `<div class="group">${Array.from({ length: f.a }, () => armyImg(L.faction, 'gfig')).join('')}${f.h ? heroImg(L.faction, 'gfig') : ''}${f.m.map(id => beastImg(id, 'gfig', col(R.p))).join('')}</div><p><b>${esc(L.name)} lost the battle and must retreat.</b> ${R.opts.length ? 'Choose a glowing hex next to the battle, or send the whole Group home.' : 'No hex next to the battle is free, so the Group goes home.'}${over ? ` Home has no room for ${over} of these armies.` : ''}</p><div class="ctl">${btn('gohome', 'Return home', 'gold')}</div>`; return;
+      el.innerHTML = `<div class="group">${Array.from({ length: f.a }, () => armyImg(L.faction, 'gfig')).join('')}${f.h ? heroImg(L.faction, 'gfig') : ''}${f.m.map(id => beastImg(id, 'gfig', col(R.p))).join('')}</div><p><b>${esc(L.name)} lost the battle and must retreat.</b> Choose a glowing hex: next to the battle, or any of your castles.${over ? ` Your Homeland has no room for ${over} of these armies.` : ''}</p><div class="ctl">${goHome ? btn('gohome', 'Return home', 'gold') : ''}</div>`; return;
     }
     if (!me) { el.innerHTML = `<p><b>${esc(P.name)}</b> is taking a turn\u2026</p>`; return; }
-    if (S.phase === 'setup') msg = `<b>Choose the Nexus where ${esc(P.name)} begins.</b> It becomes your Homeland: your armies arrive there, and no rival Group can enter it.${C.neutralCentre ? ' The central Nexus stays neutral.' : ''}`;
+    if (S.phase === 'setup') msg = `<b>Choose the Nexus where ${esc(P.name)} begins.</b> It becomes your Homeland, with your first castle. No rival Group can enter it in the first ${C.homeTruce} rounds. After that it can be conquered.${C.neutralCentre ? ' The central Nexus stays neutral.' : ''}`;
     else if (U.summon >= 0) { msg = `Choose where <b>${D.MONSTERS[U.summon].name}</b> joins you: your Hero or a Nexus you hold.`; ctl = btn('cancel', 'Cancel'); }
     else if (e && e.k === 'march') {
       if (U.from < 0) msg = `<b>March up to ${e.n} ${e.n > 1 ? 'hexes' : 'hex'}${e.atk ? ', +' + e.atk + ' Strength' : ''}.</b> Choose the hex your armies march from.`;
@@ -279,8 +291,9 @@
       msg = `<b>Recruit ${e.cost ? 'at 1 \u00c6 each' : 'for free'}.</b> ${stepper('n', U.n, 1, max)} Choose where they arrive.`; ctl = btn('skip', 'Skip');
     } else if (e && e.k === 'spy') {
       const c = E.spyCost(S, S.turn, e), o = E.spyOptions(S, S.turn), k = spyMode(o), way = (id, t, n) => `<button class="chip" data-a="spyway" data-k="${id}" aria-pressed="${k === id}" ${n ? '' : 'disabled'}>${t}</button>`;
-      msg = `<b>Espionage (${c ? c + ' \u00c6' : 'free'}).</b> <span class="force">${way('place', 'Place', o.place.length)}${way('move', 'Move', o.from.length)}${way('remove', 'Remove', o.remove.length)}</span> ` + (U.spyFrom >= 0 ? 'Choose the rival hex it moves to.' : k === 'place' ? `Choose a rival hex. On a Nexus the Spy steals ${C.spySteal} \u00c6 each turn; on any Group it costs them ${C.spyDice} army die against you.` : k === 'move' ? 'Choose one of your Spies.' : 'Choose your hex with an enemy Spy.');
+      msg = `<b>Espionage (${c ? c + ' \u00c6' : 'free'}).</b> <span class="force">${way('place', 'Place', o.place.length)}${way('peek', 'Peek', o.peek.length)}${way('move', 'Move', o.from.length)}${way('remove', 'Remove', o.remove.length)}</span> ` + (U.spyFrom >= 0 ? 'Choose the rival hex it moves to.' : k === 'peek' ? 'Choose a secret. You look at all secrets of its Realm, and only you see them.' : k === 'place' ? `Choose a rival hex. On a Nexus the Spy steals ${C.spySteal} \u00c6 each turn; on any Group it costs them ${C.spyDice} army die against you.` : k === 'move' ? 'Choose one of your Spies.' : 'Choose your hex with an enemy Spy.');
       ctl = (U.spyFrom >= 0 ? btn('cancel', 'Back') : '') + btn('skip', 'Skip');
+    } else if (e && e.k === 'tunnel') { msg = '<b>The old tunnel.</b> Choose the glowing hex where your whole Group comes out.'; ctl = btn('skip', 'Stay here');
     } else if (e && e.k === 'kill') { msg = `<b>Poison 1 army${e.cost ? ' for ' + e.cost + ' \u00c6' : ''}.</b> Choose a rival hex next to one of yours, or one holding your Spy.`; ctl = btn('skip', 'Skip'); }
     else if (inRite()) { msg = 'The Ascension Rite awaits.'; ctl = btn('riteopen', 'Open the Rite', 'gold'); }
     else {
@@ -371,29 +384,27 @@
       <table><tr><th>Hero</th><th>Sigils</th><th>Nexuses</th><th>Battles won</th><th>Rites</th><th>Summons</th></tr>${S.P.map((P, i) => `<tr><td style="color:${col(i)}">${esc(P.name)}</td><td>${P.sig}</td><td>${E.nexuses(S, i)}</td><td>${P.stats.won}</td><td>${P.stats.rites}</td><td>${P.stats.summons}</td></tr>`).join('')}</table>
       <div class="row mid">${btn('close', 'View the board')}${btn('title', 'New game', 'gold')}</div></div>`, { cls: 'mid', label: 'Result' });
   }
-  function guideModal() {
-    modal('guide', `<h2>How to play</h2><div class="guide">
-      <h3>Setup</h3><p>Each player chooses one of ${Object.keys(D.FACTIONS).length} Heroes. Each Hero has a Strength, a die and an ability of their own, and two signature hexes in the starting bag. The map has seven Realms of seven hexes, each inside a gold border with a Nexus in the middle.</p><p>Starting with the last player and ending with the first, each player puts a lone Hero on a free Nexus${C.neutralCentre ? ', but not the central one' : ''}. That Nexus is your <b>Homeland</b>: it has your first castle ring, your beaten Groups can return there, and rival Groups cannot enter it. A small house marks it. Your armies arrive at your castles. You start with no armies, so recruit soon.</p>
-      <h3>Goal</h3><p>Win at once by reaching the Sigil target (${Object.values(C.targets).join(', ')}, by game length). Or hold enough Nexuses when your turn starts: ${C.nexusMajority[2]} with 2 players, ${C.nexusMajority[3]} with 3, ${C.nexusMajority[4]} with 4. In a Skirmish: ${C.nexusShort[2]}, ${C.nexusShort[3]} and ${C.nexusShort[4]}. Rivals always get a turn to stop you.</p>
-      <h3>Your turn</h3><ol><li>Draw random hex tiles from your bag until you hold ${C.handLimit}. Tiles with +1 Draw and tiles you buy can take you past ${C.handLimit}.</li><li>Take up to ${C.playsPerTurn} actions, more if a tile gives +1 Action. Each action puts a tile in your Nexus Tower, where it acts at once, or channels it for 1 \u00c6.</li><li>Summon up to 1 Monster, at any point between actions. If you sacrificed tiles this turn, you may also buy from the Conclave.</li><li>End your turn. Your Monsters move one period along your own Primal Time Track, and leave after Period 5.</li></ol>
-      <h3>The Primal Time Track</h3><p>Every Monster enters at its own period. The strongest enter at Period 4 and soon return, while small beasts stay longer. A defeated Monster moves 1 extra period. Some have a pace of their own:</p><ul>${Object.values(D.PACE).map(p => `<li><b>${p[0]}:</b> ${p[1]}.</li>`).join('')}</ul><p>Several Monsters can share a period.</p>
-      <h3>Hex tiles and the Nexus Tower</h3><p>You start with 12 tiles. The Tower has 3 L1 slots, then 2 L2, then 1 L3 at the top. A slot opens once the two below it are filled.</p><p><b>Every tile has three levels. It fits any open slot, and the slot decides its effect:</b> weakest at L1, strongest at L3. Choose which tile deserves the Apex. You can also channel a tile instead of placing it.</p>
-      <p><b>Links:</b> when you place a tile, each tile of the same colour it touches in the Tower gives a bonus. ${Object.keys(D.LINKS).map(k => D.SUITS[k] + ': ' + D.linkText(k, 1).replace(/^\w/, c => c.toLowerCase())).join('. ')}. A link adds to the placed tile only, and channelled tiles make no links.</p>
-      <p>When the Tower is full, or every tile you own is in it, the <b>Ascension Rite</b> begins. <b>You must sacrifice at least 1 of its tiles,</b> and may sacrifice more, for their Sacrifice effects. Sacrificed tiles leave the game, and only a sacrifice opens the Conclave: each one lets you buy ${C.buysPerSacrifice} tile that turn and takes ${C.offering} \u00c6 off your next purchase. If you own fewer than 6 tiles at the end of a turn with a Rite, you gain up to ${C.renewal} basic tiles, never going past 6. They have the colours you own fewest of. Tiles you keep or channel are spent. When your bag is empty, all spent tiles go back into it.</p>
-      <h3>Tower Patterns</h3><p>When your Tower is <b>full</b>, its colours may show a pattern. You gain its reward before you sacrifice. If it shows several, you choose one.</p><ul class="patlist">${D.PATTERNS.map(x => `<li>${sign(x.id)} <b>${x.name}.</b> ${x.text}. <b>Reward:</b> ${prizeText(x)}.</li>`).join('')}</ul><p>The list beside your Tower shows which patterns you can still complete with the tiles you own. When you choose a tile, the same signs on a slot show which patterns stay possible there.</p>
-      <h3>The Conclave</h3><p>The Conclave is the shared market of hex tiles, shaped like a Tower: 3 Acolyte tiles for 2 or 3 \u00c6, 2 stronger Master tiles for 4 or 5 \u00c6, and 1 Relic, the strongest, for \u00c6 and Sigils. <b>It is closed until you sacrifice</b> in an Ascension Rite. Each tile you sacrifice opens 1 purchase, for that turn only. Buying takes no action. The tile goes to your hand, and from then on it circulates in your bag. A sold tile is replaced at once. Sigils you spend no longer count towards victory.</p>
-      <h3>Four actions</h3><ul><li><b>March:</b> move one Group, or part of it: you choose which armies, Hero and Monsters go and which stay. A Monster never stays or marches alone. Entering a rival hex ends the move in battle. Rival Homelands cannot be entered.</li><li><b>Recruit:</b> add armies, 1 \u00c6 each, at any of your castles. You choose where, and may split them. A hex holds ${C.maxArmies} armies and ${C.maxMonsters} Monsters.</li><li><b>Gather:</b> gain \u00c6 for each Nexus you hold, at least 1. </li><li><b>Espionage:</b> place a Spy on a rival hex, move one of your Spies to another rival hex, or remove an enemy Spy from your own hex.</li></ul>
-      <h3>Spies</h3><p>You have ${C.spies}. A Spy on a rival <b>Nexus</b> steals ${C.spySteal} \u00c6 from its holder at the start of each of your turns. A Spy on a rival <b>Group</b> makes that Group roll ${C.spyDice} fewer army die against you, when you attack it and when it attacks you from that hex. One Spy does both on a held Nexus. Only Spies can enter a Homeland. A Spy stays until it is moved or removed, and returns to you when you take its hex.</p>
-      <h3>Castles</h3><p>When you take a Nexus, you build a castle ring on it, like the one in your Homeland. From then on your recruits can arrive there too, even in the same turn. A castle stands while you hold its Nexus: if a rival takes the Nexus, the castle becomes theirs, and if you leave it empty, the castle falls. Only your Homeland is safe from rival Groups.</p>
-      <h3>Control</h3><p>You hold a hex while an army or your Hero stands there. Leave it empty and you lose it.</p>
-      <h3>Realms</h3><p>A Realm is named after its main terrain, which covers 5 of its 7 hexes, the Nexus included. The other 2 lie side by side and share one other terrain. Every terrain appears 7 times on the map.</p><p>You <b>rule</b> a Realm while you hold its Nexus and at least ${C.realmHexes} more of its hexes. Its border and name take your colour. At the start of your turn, each Realm you rule gives you ${C.realmAether} \u00c6.</p>
-      <h3>Battle</h3><ol><li><b>Strength.</b> Add your Hero\u2019s Strength, the terrain, +${C.nexusDefense} for defending a Nexus, and the abilities of your Hero, Monsters and tiles. Armies add no Strength: they bring dice.</li><li><b>Dice.</b> Roll one white common die for each army, your Hero\u2019s own die, and the die of each Monster. Monster dice have the Monster\u2019s colour and 4, 6, 8, 10, 12 or 20 faces. The attacker chooses when to roll.</li><li><b>Swords and skulls.</b> Each sword adds 1 to your Strength. Each skull kills 1 enemy army, whoever wins, and adds nothing.</li><li><b>Result.</b> The higher total wins ${C.winSigils} Sigil and holds the hex. On a draw the defender holds and nobody gains a Sigil. A Group with nobody left loses, whatever the totals.</li><li><b>Retreat.</b> The loser chooses: the whole Group retreats one hex, to a free hex or one of their own, or returns home. After a draw the attacker retreats. Armies that do not fit at home are lost.</li></ol><p>Heroes and Monsters never die. Monsters left without armies and Hero return to The Primal.</p>
-      <div class="facekey">${[0, 1, 2, 3, 'D', 'DD', 'HD'].map(f => `<span>${A.die(f, 'sm')} ${({ 0: 'Miss', 1: '+1', 2: '+2', 3: '+3', D: 'Kills 1', DD: 'Kills 2', HD: '+1, kills 1' })[f]}</span>`).join('')}</div>
-      <h3>Terrain</h3><ul class="terr">${Object.entries(D.TERRAIN).map(([k, t]) => `<li><i style="background:${A.FILL[k][0]}"></i><b>${t.name}.</b> ${t.text}</li>`).join('')}</ul>
-      <h3>Heroes</h3><ul>${Object.values(D.FACTIONS).map(f => `<li><b style="color:${f.color}">${f.hero}, ${f.name}.</b> ${f.power}: ${f.text}</li>`).join('')}</ul></div>`, { cls: 'mid', label: 'How to play' });
+  function guideModal(k) { modal('guide', SEPH.guide.page(k, { sign, prize: prizeText }), { cls: 'mid rules', label: 'How to play' }); }
+  // the guided first game: one tip at a time, each shown once. TIPS holds the ones already seen, or nothing when tips are off
+  const TIPSKEY = 'sephturica.tips'; let tipNow = null;
+  const tipsSeen = () => { try { return JSON.parse(store.get(TIPSKEY)); } catch (e) { return null; } };
+  const tipSeen = id => { const L = tipsSeen(); if (L && !L.includes(id)) store.set(TIPSKEY, JSON.stringify(L.concat(id))); };
+  function renderTip(me) {
+    const el = $('#coach'), L = tipsSeen(); if (!el) return;
+    const home = innerWidth > 1080 ? $('#left') : $('footer'); if (el.parentNode !== home) home.prepend(el);      // beside the map, or above the hand on a phone if (U.busy) { el.hidden = true; return; }
+    let T = L && me && S.winner < 0 ? SEPH.guide.tip(S, U, L) : null;
+    if (tipNow && (!T || T.id !== tipNow)) { if (L && me) tipSeen(tipNow); tipNow = null; if (T) T = SEPH.guide.tip(S, U, tipsSeen()); }      // the moment has passed
+    el.hidden = !T; if (!T) return; tipNow = T.id;
+    el.innerHTML = `${T.html}<div class="row">${btn('tipok', 'Got it', 'sm')}<button class="linkbtn" data-a="tipoff">Turn off tips</button></div>`;
+  }
+  // a short game against an easy computer rival, with tips
+  function learn() {
+    store.set(TIPSKEY, '[]'); tipNow = null; closeModal();
+    S = E.newGame({ players: [{ faction: 'legion', ai: null, name: D.FACTIONS.legion.hero }, { faction: 'pact', ai: 'novice', name: D.FACTIONS.pact.hero }], target: C.targets.skirmish, seed: (Math.random() * 2 ** 31) | 0 });
+    begin();
   }
   const soundModal = () => { const v = SEPH.sound.vol, row = (k, t) => `<label class="vol"><span>${t}</span><input type="range" min="0" max="100" step="5" value="${v[k]}" data-vol="${k}"><output>${v[k] ? v[k] + '%' : 'Off'}</output></label>`;
-    modal('sound', `<h2>Music and sounds</h2>${row('music', 'Music')}${row('fx', 'Sounds')}<p class="hint">Music: \u201cCathedral in the forest\u201d by congusbongus and \u201cZeal Soul\u201d by Chris Murphy. Sounds: Kenney and rubberduck. All from OpenGameArt, public domain (CC0).</p><div class="row end">${btn('close', 'Done', 'gold')}</div>`, { cls: 'small', label: 'Music and sounds' }); };
+    modal('sound', `<h2>Music and sounds</h2>${row('music', 'Music')}${row('fx', 'Sounds')}<div class="nowp"><span>Now playing<b>${SEPH.sound.name()}</b></span>${btn('nexttrack', 'Next piece', 'sm')}</div><p class="hint">\u201cCathedral in the forest\u201d by congusbongus. Respighi and Debussy played by the United States Marine Band and its Chamber Orchestra. Sounds by Kenney and rubberduck. All public domain.</p><div class="row end">${btn('close', 'Done', 'gold')}</div>`, { cls: 'small', label: 'Music and sounds' }); };
   const menuModal = () => modal('menu', `<h2>Menu</h2><p>Your game saves itself on this device.</p><div class="col">${btn('close', 'Return to the game', 'gold')}${btn('guide', 'How to play')}${G && G.ok ? btn('flat', use3() ? 'Switch to the flat map' : 'Switch to the 3D board') : ''}${btn('title', 'Leave to title screen')}</div>`, { cls: 'small', label: 'Menu' });
 
   /* ================= acting and animation ================= */
@@ -404,7 +415,19 @@
   }
   const cue = k => SEPH.sound.play(k);
   // which sound belongs to which event
-  const CUE = { move: 'march', settle: 'settle', sigil: 'sigil', siphon: 'spy', realm: 'coins', play: 'tile', draw: 'draw', recruit: 'recruit', summon: 'roar', rite: 'fire', pattern: 'spell', castle: 'castle', kill: 'hurt', buy: 'coins', renew: 'renew', retreat: 'march' };
+  const CUE = { move: 'march', tunnel: 'spell', settle: 'settle', sigil: 'sigil', siphon: 'spy', realm: 'coins', play: 'tile', draw: 'draw', recruit: 'recruit', rally: 'recruit', exile: 'hurt', summon: 'roar', rite: 'fire', pattern: 'spell', castle: 'castle', kill: 'hurt', buy: 'coins', renew: 'renew', retreat: 'march' };
+  // what the Group found. The player who found it reads a card; a rival's find is a short message
+  let secretDone = null;
+  const foundHtml = e => { const X = D.SECRETS[e.id], F = e.fight, dice = (a, c) => a.map(f => A.die(f, 'sm' + (c || ''))).join(''), K = F && fac(e.p);
+    return `<div class="found"><svg viewBox="-15 -15 30 30" class="bigsecret" aria-hidden="true">${secretSvg(e.id)}</svg><h2>${X.name}</h2><p class="glead">${e.text}</p>
+      ${F ? `<table class="gtable"><tr><th></th><th>Your Group</th><th>Wild beast</th></tr><tr><td>Strength</td><td>${F.str}</td><td>${C.beastStrength}</td></tr><tr><td>Dice</td><td><span class="faces">${dice(F.rolls)}${dice(F.hero)}${F.mon.map(x => A.die(x[1], 'sm')).join('') || ''}${F.rolls.length + F.hero.length + F.mon.length ? '' : 'None'}</span></td><td><span class="faces">${dice(F.foe)}</span></td></tr><tr><td>Total</td><td><b>${F.total}</b></td><td><b>${F.foeTotal}</b></td></tr></table><p class="hint">Only swords count here. A draw is enough for you.</p>` : ''}
+      <div class="row mid">${btn('secretok', 'Continue', 'gold')}</div></div>`; };
+  async function showSecret(e, auto) {
+    const id = gameId; render(); cue(e.id === 'beast' ? 'roar' : e.id === 'treasure' ? 'coins' : e.id === 'soldiers' ? 'recruit' : 'spell');
+    if (auto) { toast(`<b>${esc(S.P[e.p].name)}</b> finds ${D.SECRETS[e.id].name}. ${e.text.replace(/^Choose.*/, '')}`, e.p); await sleep(calm ? 0 : 700 / speed()); return; }
+    modal('secret', foundHtml(e), { cls: 'small', lock: true, label: D.SECRETS[e.id].name });
+    await new Promise(done => { secretDone = done; }); secretDone = null; if (id === gameId) closeModal();
+  }
   async function animate(ev) {
     const id = gameId; if (view3) view3.mark({});
     for (const e of ev) {
@@ -424,8 +447,11 @@
         })(); });
         g.remove(); if (id !== gameId) return; if (!ev.some(x => x.k === 'battle')) render();
       }
+      if (e.k === 'secret') { await showSecret(e, auto); if (id !== gameId) return; }
+      if (e.k === 'tunnel') { render(); toast(`<b>${esc(N.name)}</b> comes out of the tunnel in ${E.terrain(S, e.hex).name}`, e.p); }
+      if (e.k === 'peek') { render(); toast(auto || humans() > 1 ? `<b>${esc(N.name)}</b> peeks at the secrets of ${realmName(e.realm)}` : `You see: ${e.at.map(i => D.SECRETS[S.tok[i].k].name).join(' and ')}`, e.p); }
       if (e.k === 'battle') { await showBattle(e.b); if (id !== gameId) return; U.hold = false; render(); }
-      if (e.k === 'retreat') { if (view3 && !calm && !ev.some(x => x.k === 'battle')) { await view3.move([e.from, e.to], e.f, e.p, 450 / speed(), false); if (id !== gameId) return; render(); } toast(`<b>${esc(N.name)}</b> ${e.to === N.home ? 'returns home' : 'retreats one hex'}`, e.p); }
+      if (e.k === 'retreat') { if (view3 && !calm && !ev.some(x => x.k === 'battle')) { await view3.move([e.from, e.to], e.f, e.p, 450 / speed(), false); if (id !== gameId) return; render(); } toast(`<b>${esc(N.name)}</b> ${e.to === N.home ? 'returns home' : 'retreats to ' + E.terrain(S, e.to).name}`, e.p); }
       if (e.k === 'sigil') toast(`${A.sigil()} <b>${esc(N.name)}</b> gains ${e.n} Sigil${e.n > 1 ? 's' : ''}`, e.p);
       if (e.k === 'settle') { toast(`<b>${esc(N.name)}</b> settles in ${E.terrain(S, e.hex).name}`, e.p); render(); if (auto) await sleep(calm ? 0 : 500 / speed()); if (id !== gameId) return; }
       if (e.k === 'realm') toast(`<b>${esc(N.name)}</b> gains ${e.n} \u00c6 from ruled Realms`, e.p);
@@ -437,7 +463,9 @@
       if (e.k === 'summon') toast(`${beastImg(e.id, 'ic', col(e.p))} <b>${D.MONSTERS[e.id].name}</b> joins ${esc(N.name)}`, e.p);
       if (e.k === 'rite' && auto) toast(`<b>${esc(N.name)}</b> performs an Ascension Rite`, e.p);
       if (e.k === 'renew') toast(`<b>${esc(N.name)}</b> is renewed: gains ${e.text}`, e.p);
-      if (e.k === 'castle') toast(`<b>${esc(N.name)}</b> ${e.taken ? 'takes the castle in' : 'builds a castle in'} ${E.terrain(S, e.hex).name}`, e.p);
+      if (e.k === 'castle') toast(`<b>${esc(N.name)}</b> ${esc(e.text)}`, e.p);
+      if (e.k === 'exile') toast(`<b>${esc(N.name)}</b> ${e.hero ? 'has nowhere to retreat. The Hero leaves the map' : 'has nowhere to retreat. The Group is lost'}`, e.p);
+      if (e.k === 'rally') toast(`<b>${esc(N.name)}</b> ${e.back ? 'returns to the map' : 'rallies'}${e.n ? ` with ${e.n} ${e.n > 1 ? 'armies' : 'army'}` : ''}`, e.p);
       if (e.k === 'pattern') toast(`${sign(e.id)} <b>${esc(N.name)}</b> completes ${D.PATTERNS.find(x => x.id === e.id).name}: ${e.text}`, e.p);
       if (e.k === 'kill') toast(`<b>${esc(N.name)}</b> poisons an army`, e.p);
       if (e.k === 'buy') toast(`<b>${esc(N.name)}</b> buys ${D.CARDS[e.c].name}`, e.p);
@@ -451,7 +479,7 @@
     const undo = U.undo; U = fresh(); U.busy = true; U.undo = undo;
     if (a.t === 'play' || a.t === 'channel' || a.t === 'summon') U.undo = before;
     // information was revealed or fixed, so there is no going back past this point
-    if (ev.some(x => x.k === 'battle' || x.k === 'retreat' || x.k === 'buy' || x.k === 'settle' || x.k === 'rite' || x.k === 'turn' || x.k === 'draw')) U.undo = null;
+    if (ev.some(x => x.k === 'battle' || x.k === 'secret' || x.k === 'peek' || x.k === 'retreat' || x.k === 'buy' || x.k === 'settle' || x.k === 'rite' || x.k === 'turn' || x.k === 'draw')) U.undo = null;
     save();
     await animate(ev); if (id !== gameId) return false;
     U.busy = false;
@@ -471,7 +499,7 @@
       while (U.modal && id === gameId) await sleep(200);      // wait while the player reads something
       if (id !== gameId || !S) return;
       const ok = await act(AI.next(S, S.P[E.actor(S)].ai));
-      if (!ok && id === gameId && S.winner < 0) await act(S.retreat ? { t: 'retreat', hex: S.P[S.retreat.p].home } : S.pending.length ? { t: 'skip' } : S.phase === 'pattern' ? { t: 'pattern', id: S.pats[0] } : S.phase === 'rite' ? { t: 'rite', sac: [S.P[S.turn].tower.findIndex(Boolean)] } : { t: 'end' });
+      if (!ok && id === gameId && S.winner < 0) await act(S.retreat ? { t: 'retreat', hex: S.retreat.opts[0] } : S.pending.length ? { t: 'skip' } : S.phase === 'pattern' ? { t: 'pattern', id: S.pats[0] } : S.phase === 'rite' ? { t: 'rite', sac: [S.P[S.turn].tower.findIndex(Boolean)] } : { t: 'end' });
     }
     if (id === gameId && S && human() && !U.curtain && inRite() && !S.pending.length) riteModal();
   }
@@ -481,7 +509,7 @@
     if (!human() || U.busy || U.curtain) return;
     const p = S.turn, e = S.pending[0], h = S.hex[i];
     if (S.phase === 'setup') { if (E.settleSpots(S).includes(i)) doAct({ t: 'settle', hex: i }); return; }
-    if (S.retreat) { if (S.retreat.opts.includes(i) || i === S.P[S.retreat.p].home) doAct({ t: 'retreat', hex: i }); return; }
+    if (S.retreat) { if (S.retreat.opts.includes(i)) doAct({ t: 'retreat', hex: i }); return; }
     if (U.summon >= 0) { if (E.summonSpots(S, p).includes(i)) doAct({ t: 'summon', id: U.summon, hex: i }); return; }
     if (!e) return;
     if (e.k === 'march') {
@@ -493,11 +521,13 @@
       if (i === U.from) { U.from = -1; U.target = -1; } else if (h.o === p) { U.from = i; U.target = -1; U.f = { a: h.a, h: h.h, m: h.m.slice() }; }
       render();
     } else if (e.k === 'recruit') { if (E.recruitSpots(S, p, e).includes(i)) doAct({ t: 'recruit', hex: i, n: U.n }); }
+    else if (e.k === 'tunnel') { if (E.tunnelSpots(S, e.from).includes(i)) doAct({ t: 'tunnel', to: i }); }
     else if (e.k === 'kill') { if (E.killTargets(S, p).includes(i)) doAct({ t: 'kill', hex: i }); }
     else if (e.k === 'spy') {
       const o = E.spyOptions(S, p);
       if (U.spyFrom >= 0) { if (o.to.includes(i)) doAct({ t: 'spy', op: 'move', from: U.spyFrom, to: i }); else { U.spyFrom = -1; render(); } }
       else if (spyMode(o) === 'place') { if (o.place.includes(i)) doAct({ t: 'spy', op: 'place', to: i }); }
+      else if (spyMode(o) === 'peek') { if (o.peek.includes(i)) doAct({ t: 'spy', op: 'peek', to: i }); }
       else if (spyMode(o) === 'remove') { if (o.remove.includes(i)) doAct({ t: 'spy', op: 'remove', to: i }); }
       else if (o.from.includes(i)) { U.spyFrom = i; render(); }
     }
@@ -515,6 +545,7 @@
       case 'len': setup.len = d.k; return title();
       case 'faction': return heroModal(+d.i);
       case 'pickhero': { const s = setup.seats[d.i], o = setup.seats.find(x => x.faction === d.f); if (o) o.faction = s.faction; s.faction = d.f; return title(); }
+      case 'secretok': if (secretDone) secretDone(); return;
       case 'gohome': return doAct({ t: 'retreat', hex: S.P[S.retreat.p].home });
       case 'take': U.f.a = U.f.a === +d.n ? +d.n - 1 : +d.n; return refit();
       case 'takeall': { const h = S.hex[U.from]; U.f = { a: h.a, h: h.h, m: h.m.slice() }; return refit(); }
@@ -523,7 +554,12 @@
       case 'zin': return view3.zoom(1.35);
       case 'zout': return view3.zoom(1 / 1.35);
       case 'zfit': return view3.reset();
-      case 'guide': return guideModal();
+      case 'guide': return guideModal('start');
+      case 'gpage': return guideModal(d.k);
+      case 'learn': return learn();
+      case 'tipok': tipSeen(tipNow); tipNow = null; return renderTip(human() && !U.curtain);
+      case 'tipoff': store.set(TIPSKEY, null); tipNow = null; return renderTip(false);
+      case 'nexttrack': SEPH.sound.next(); return soundModal();
       case 'menu': return menuModal();
       case 'sound': return soundModal();
       case 'primal': return primalModal();

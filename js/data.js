@@ -18,6 +18,11 @@
     startArmies: 0,          // the game starts with a lone Hero on the Nexus you choose
     factionAether: { covenant: 2 },       // extra or missing starting Aether by faction
     neutralCentre: 1,        // 1 = nobody may settle on the central Nexus
+    secrets: { shard: 5, treasure: 3, soldiers: 2, beast: 2, tunnel: 2 },   // the 14 face-down tokens: 2 in each Realm, never on its Nexus
+    treasureAether: 3, soldierArmies: 2, shardAether: 1, shardsPerSigil: 3,
+    beastStrength: 2, beastDice: 2, beastLoss: 2,      // the wild beast: its Strength, its dice, and the armies it kills when it wins
+    homeTruce: 3,            // rounds in which no rival may enter a Homeland
+    rallyArmies: 2,          // armies a player without any castle has at least, at the start of a turn
     maxArmies: 5,
     maxMonsters: 2,          // per group
     spies: 3,
@@ -74,6 +79,15 @@
     cradle: { name: 'Cradle Guard', hero: 'Brannoc', title: 'the Stonefather', color: '#ee5d86', dark: '#641c36',
       power: 'Bulwark', text: 'Your Groups have +1 Strength while defending, and lose 1 fewer army there.',
       strength: 2, die: [0, 1, 2, 2, 2, 'HD'], short: 'Defending: +1 Strength and lose 1 fewer army' },
+  };
+
+  // what a buried secret can be
+  const SECRETS = {
+    treasure: { name: 'Treasure', text: `Gain ${CONFIG.treasureAether} \u00c6.` },
+    soldiers: { name: 'Lost soldiers', text: `${CONFIG.soldierArmies} armies join your Group, if there is room.` },
+    shard: { name: 'Sigil shard', text: `Gain ${CONFIG.shardAether} \u00c6 and keep the shard. ${CONFIG.shardsPerSigil} shards become 1 Sigil.` },
+    beast: { name: 'Wild beast', text: `It attacks with Strength ${CONFIG.beastStrength} and ${CONFIG.beastDice} white dice. Your Group fights with its Hero\u2019s Strength and all its dice. Reach its total or more: gain 1 Sigil. If not, lose ${CONFIG.beastLoss} armies.` },
+    tunnel: { name: 'Old tunnel', text: 'Your whole Group may come out at any free hex without a Nexus. If a secret is buried there, you reveal it too.' },
   };
 
   const SUITS = { march: 'March', recruit: 'Recruit', gather: 'Gather', spy: 'Espionage' };
@@ -250,6 +264,6 @@
   const paceOf = M => PACE[Object.keys(M.pace)[0]];
 
   root.SEPH = root.SEPH || {};
-  root.SEPH.data = { CONFIG, hits, deaths, BATTLE_DIE, VOID_DIE, TERRAIN, FACTIONS, SUITS, CARDS, RANKS, MONSTERS, describe, brief, LINKS, linkText, PATTERNS, CROWN, PACE, paceOf, AURA };
+  root.SEPH.data = { SECRETS, CONFIG, hits, deaths, BATTLE_DIE, VOID_DIE, TERRAIN, FACTIONS, SUITS, CARDS, RANKS, MONSTERS, describe, brief, LINKS, linkText, PATTERNS, CROWN, PACE, paceOf, AURA };
   if (typeof module !== 'undefined') module.exports = root.SEPH.data;
 })(typeof window !== 'undefined' ? window : globalThis);

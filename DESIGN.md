@@ -4,6 +4,29 @@ Your rulebook (`SEPHTURICA.docx`) is the source. This file lists every rule I ch
 
 **To play:** open `index.html` in a browser. No installation or internet is needed.
 
+## Version 18: buried secrets
+- **Why:** only the Nexuses mattered and nothing on the map was unknown. Secrets give every Realm two more places worth visiting, above all in the early game.
+- **14 face-down tokens**, two in each Realm, never on its Nexus: 5 Sigil shards, 3 Treasures, 2 Lost soldiers, 2 Wild beasts, 2 Old tunnels.
+- **The first Group to end a March on one reveals it.** Passing through, retreating, recruiting and returning to the map do not. Coming out of a tunnel does.
+- **Shards:** each gives 1 Æ, and 3 become 1 Sigil. **Treasure:** 3 Æ. **Soldiers:** 2 armies, if there is room. **Tunnel:** the whole Group may come out at any free hex without a Nexus.
+- **Beast:** Strength 2 and 2 white dice against the Hero's Strength and all the Group's dice. Only swords count, and a draw is enough. Win: 1 Sigil. Lose: 2 armies.
+- **Peek** is a fourth way to use Espionage: look at all secrets of one Realm. Only you see them.
+- The computer plans only with secrets it has seen (`blind` in js/engine.js), and the rule checks confirm that.
+
+## Version 17: new music, a clearer rule book and a guided first game
+- **Music:** "Zeal Soul", a synth piece that followed the forest track, is gone. After the forest track the game now plays three recordings of real orchestras: two Respighi pieces based on Renaissance lute music, and Debussy's dance for harp and strings. The note button shows the piece and can skip it.
+- **Rule book:** seven short chapters in learning order, with pictures and worked examples, instead of one long page. It lives in js/guide.js.
+- **Guided first game:** "Learn by playing" on the title screen starts a Skirmish against a Novice computer. A tip explains each new situation once, beside the map.
+
+## Version 16: Homelands can be conquered
+- **From round 4, rivals can march into a Homeland and conquer it** like any other castle. In the first 3 rounds it is closed, because everyone starts with a lone Hero.
+- The defender keeps the +2 Strength for defending a Nexus. An empty Homeland still counts as your castle, but a rival can simply walk in.
+- The owner reclaims a lost Homeland by marching back in.
+- **A beaten Group retreats** one hex or to any castle of its owner. Before, it was one hex or home.
+- **Nowhere to go:** the Group is lost and its Hero leaves the map. At the start of the owner's next turn the Hero returns on the free hex nearest to the old Homeland.
+- **Rally:** a player with no castle at the start of their turn gathers armies at their Hero until they have 2. Nobody is ever eliminated.
+- In 42 test games, Homelands changed hands 4 to 8 times per game, and 20 of the 42 winners had lost theirs at the end. So losing it hurts but does not decide the game. No Hero was driven off in those games, so that rule has its own test: tests/homeland.js.
+
 ## Version 15: castles on every Nexus you take, music and sounds
 - **Taking a Nexus builds a castle ring on it,** the same as in your Homeland and in your colour.
 - **Recruits arrive at any of your castles.** The player chooses where each time and may split the armies. This works in the same turn the castle is built. The free army from a Recruit link is also placed by choice.
@@ -276,48 +299,37 @@ What I decided to make that work:
 - **24 Conclave designs** on top of the four basic actions: 18 with two copies each, and six Relics with one. Fourteen signature hexes, two per Hero, never appear in the Conclave.
 
 ## Balance
-Measured for Version 15 with the computer playing itself on Standard length, 210 fresh games per player count. These are computer results, not proof of how people will play.
+Measured for Version 18 (conquerable Homelands and buried secrets) with the computer playing itself on Standard length, 210 fresh games per player count. These are computer results, not proof of how people will play.
 
 | Win rate | 2 players | 3 players | 4 players |
 |---|---|---|---|
 | Even | 50% | 33% | 25% |
-| Nyxara | 42% | 34% | 16% |
-| Thorne | 47% | 28% | 26% |
-| Kael Vorn | 49% | 29% | 27% |
-| Sera Ashwind | 54% | 46% | 23% |
-| Ishara | 65% | 39% | 29% |
-| Morgha | 39% | 35% | 29% |
-| Brannoc | 54% | 22% | 25% |
-| Median rounds | 18 | 17 | 16 |
-| Won by holding Nexuses | 6% | 2% | 6% |
-
-Patterns completed per game, all players together (16 more games per player count):
-
-| Pattern | 2 players | 3 players | 4 players |
-|---|---|---|---|
-| Council | 5.0 | 7.3 | 6.4 |
-| Three Pairs | 1.9 | 2.4 | 2.6 |
-| Mirror | 0.9 | 1.1 | 1.5 |
-| Crown | 1.0 | 1.5 | 1.9 |
-| Dominion | 0.3 | 0.2 | 0.5 |
+| Nyxara | 57% | 34% | 14% |
+| Thorne | 44% | 34% | 30% |
+| Kael Vorn | 43% | 31% | 24% |
+| Sera Ashwind | 53% | 42% | 21% |
+| Ishara | 60% | 31% | 35% |
+| Morgha | 55% | 32% | 24% |
+| Brannoc | 36% | 28% | 28% |
+| Median rounds | 18 | 16 | 15 |
+| Won by holding Nexuses | 9% | 8% | 16% |
 
 Things to watch with real players:
 - Each Hero played only part of these games, so a gap of about 8 to 13 points can still be chance.
-- Castles on every held Nexus did not change game length or the share of battles attackers win.
-- With 4 players, every Hero except Nyxara is between 23% and 29%. Nyxara is still weak there (16%).
-- Ishara won 65% of 2-player games, after 46% to 56% in the three tests before. Test again before changing her.
-- Brannoc has stayed low with 3 players in the last four tests (22–27%).
-- Council still makes up about half of all patterns.
-- The attacker wins 80–81% of battles, up from 75–77% in Version 10.
-- Almost every win comes from Sigils, not Nexuses.
+- Ishara won 60 to 65% with 2 players in the last three tests. That is probably real. Her 54% with 3 players in Version 16 did not return (31%).
+- Nyxara is low with 4 players again: 14%, after 22% in Version 16.
+- Brannoc won 36% with 2 players, after 41% in Version 16.
+- The attacker wins 78–80% of battles.
+- Holding Nexuses wins 16% of games with 4 players. In Version 15 it was 6%.
 - In an earlier test, 1 of 630 games had no winner after 60 rounds. A rare stalemate is possible.
-- Win rate by seat: 46/54 with 2 players, 30/38/33 with 3, 30/24/23/22 with 4. The first seat no longer stands out with 3 players.
+- Win rate by seat: 46/54 with 2 players, 36/35/29 with 3, 25/27/24/24 with 4.
 
 ## Files
 - Before publishing an update, raise every `v=` number in `index.html` by one. Otherwise returning visitors can get a mix of old and new files for 10 minutes
 - `js/data.js` content and numbers · `js/engine.js` rules · `js/ai.js` computer players · `js/art.js` drawings · `js/ui.js` interface
-- `js/board3d.js` 3D renderer · `js/dice3d.js` 3D dice · `js/models/` finished models (generated, do not edit) · `js/unpack.js` model format · `js/boot.js` loading screen · `js/sound.js` music and sounds (files and credits in `audio/`)
+- `js/board3d.js` 3D renderer · `js/dice3d.js` 3D dice · `js/models/` finished models (generated, do not edit) · `js/unpack.js` model format · `js/boot.js` loading screen · `js/guide.js` rule book and tips · `js/sound.js` music and sounds (files and credits in `audio/`)
 - `tools/figures.js` describes every figure in code. After a change run `node tools/sculpt.js` to rebuild the models
 - `tests/sim.js` self-play and rule checks: `node tests/sim.js 100 0 2` (games, Sigil target, players)
 - `tests/balance.js` pools games over several processes and compares settings: `node tests/balance.js 200 '{"nexusDefense":1}'`
+- `tests/homeland.js` conquest, exile and return of a Hero
 - `tests/ui-bot.js` plays through the real interface

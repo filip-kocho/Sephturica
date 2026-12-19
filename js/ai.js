@@ -1,5 +1,5 @@
 /* SEPHTURICA computer opponent: one-turn look-ahead over the real engine, scored by a board evaluation.
-   It never reads rivals' hands or future dice: every trial battle uses throwaway random numbers. */
+   It never reads rivals' hands, secrets it has not seen, or future dice: every trial battle uses throwaway random numbers. */
 (function (root) {
   'use strict';
   if (typeof require !== 'undefined' && typeof module !== 'undefined') require('./engine.js');
@@ -21,7 +21,10 @@
     v += P.sig * 11 + (left <= 2 ? (3 - left) * 7 : 0);
     v += Math.min(P.ae, 8) * 1.0 + Math.max(0, P.ae - 8) * 0.25;
     v += P.ward * 0.5;
-    const goals = E.NEXUS.filter(j => { const o = E.homeOwner(s, j); return s.hex[j].o !== p && (o < 0 || o === p); });
+    const goals = E.NEXUS.filter(j => { const o = E.homeOwner(s, j); return s.hex[j].o !== p && !E.shut(s, j, p) && (o < 0 || o === p || s.hex[j].o >= 0 || s.round >= C.homeTruce); });
+    const open = s.round >= C.homeTruce;      // from now on Homelands need defenders
+    if (P.home >= 0 && !P.lost && s.hex[P.home].o !== p) { const near = open ? s.hex.reduce((m, h, i) => (h.o >= 0 && h.o !== p ? Math.min(m, E.DIST[i][P.home]) : m), 9) : 9; v += near > 3 ? 4 : near > 1 ? 2 : 0; }
+    if (P.lost) v -= 3; if (P.exile) v -= 8; if (P.home >= 0 && !E.castles(s, p).length) v -= 8;
     let nx = 0;
     const foes = []; s.hex.forEach((h, i) => { if (h.o >= 0 && h.o !== p) foes.push([i, power(s, i)]); });
     s.hex.forEach((h, i) => {
@@ -29,7 +32,7 @@
       if (h.o !== p) return;
       if (h.s.length) v -= h.s.length * (E.HEX[i].nexus ? 1.3 : 0.6);
       v += h.a * 2.1;
-      const pw = power(s, i), home = E.homeOwner(s, i) === p;
+      const pw = power(s, i), home = E.homeOwner(s, i) === p && !open;
       let threat = 0; if (!home) for (const [j, q] of foes) { const d = E.DIST[i][j]; if (d <= 3) threat = Math.max(threat, q - (d - 1) * 1.2); }
       if (E.HEX[i].nexus) { nx++; v += 7 + Math.min(pw, 5) * 0.5 - (threat > pw ? Math.min(4, (threat - pw) * 1.3) : 0); }
       else {
@@ -40,6 +43,9 @@
       }
       if (h.h && !home) v += 1;
     });
+    // buried secrets: shards, those it has looked at, and those within reach of its Groups
+    v += (P.shards || 0) * 3;
+    (s.tok || []).forEach((t, i) => { if (!t) return; let d = 9; s.hex.forEach((h, j) => { if (h.o === p) d = Math.min(d, E.DIST[i][j]); }); if (t.seen.includes(p)) v += d <= 3 ? 0.5 : 0.2; if (d <= 2) v += t.k === 'beast' ? 0 : d === 1 ? 0.5 : 0.25; });
     if (nx >= s.throne) v += 26; else if (nx === s.throne - 1) v += 4;
     for (let r = 0; r < 7; r++) if (s.hex[r * 7].o === p) { let k = 0; for (let q = 1; q < 7; q++) if (s.hex[r * 7 + q].o === p) k++; v += k >= C.realmHexes ? C.realmValue : k * C.realmValue * 0.25; }
     P.track.forEach(t => { v += D.MONSTERS[t.m].tier * (1.25 + 0.25 * (5 - t.at)); });
@@ -77,14 +83,15 @@
         }
       });
     } else if (e.k === 'recruit') E.recruitSpots(s, p, e).forEach(hex => { A.push({ t: 'recruit', hex, n: e.n }); if (e.n > 2) A.push({ t: 'recruit', hex, n: 2 }); });
-    else if (e.k === 'spy') { const o = E.spyOptions(s, p); o.place.filter(i => s.P[p].faction === 'covenant' || E.HEX[i].nexus || s.hex[i].h || s.hex[i].a > 2).forEach(to => A.push({ t: 'spy', op: 'place', to })); o.remove.forEach(to => A.push({ t: 'spy', op: 'remove', to }));
+    else if (e.k === 'spy') { const o = E.spyOptions(s, p); o.place.filter(i => s.P[p].faction === 'covenant' || E.HEX[i].nexus || s.hex[i].h || s.hex[i].a > 2).forEach(to => A.push({ t: 'spy', op: 'place', to })); o.remove.forEach(to => A.push({ t: 'spy', op: 'remove', to })); [...new Map(o.peek.map(i => [E.HEX[i].realm, i])).values()].forEach(to => A.push({ t: 'spy', op: 'peek', to }));
       const idle = o.from.filter(i => !(E.HEX[i].nexus && s.hex[i].o >= 0)).slice(0, 2); for (const from of idle) o.to.filter(i => E.HEX[i].nexus).forEach(to => A.push({ t: 'spy', op: 'move', from, to })); }
+    else if (e.k === 'tunnel') E.tunnelSpots(s, e.from).forEach(to => A.push({ t: 'tunnel', to }));
     else if (e.k === 'kill') E.killTargets(s, p).forEach(hex => A.push({ t: 'kill', hex }));
     return A;
   }
   let salt = 1;
   function tryAct(s, a, p, deep) {
-    const n = a.fight ? 4 : 1; let sum = 0;
+    const n = a.fight || (a.t === 'march' && (E.secretAt(s, a.to) || {}).k === 'beast') ? 4 : 1; let sum = 0;
     for (let i = 0; i < n; i++) {
       const c = E.clone(s); c.rng = (salt = (salt * 48271) % 2147483647) | 0;
       if (E.act(c, a)) return -1e9;
@@ -94,9 +101,9 @@
     return sum / n;
   }
   // where a beaten Group goes: a guess for the look-ahead, and the real choice
-  const quickRetreat = s => { const R = s.retreat, own = R.opts.find(i => s.hex[i].o === R.p); return own !== undefined ? own : s.P[R.p].home; };
+  const quickRetreat = s => { const R = s.retreat, own = R.opts.find(i => s.hex[i].o === R.p); return own !== undefined ? own : R.opts.includes(s.P[R.p].home) ? s.P[R.p].home : R.opts[0]; };
   function retreat(s) {
-    const R = s.retreat, all = [...new Set(R.opts.concat(s.P[R.p].home))];
+    const R = s.retreat, all = R.opts;
     return all.map(hex => { const c = E.clone(s); E.act(c, { t: 'retreat', hex }); return [evaluate(c, R.p), { t: 'retreat', hex }]; }).sort((a, b) => b[0] - a[0])[0][1];
   }
   function bestStep(s, p, deep) {
@@ -150,6 +157,7 @@
     return { t: 'settle', hex: free.map(i => [score(i), i]).sort((a, b) => b[0] - a[0])[0][1] };
   }
   function next(s, level) {
+    s = E.blind(s, E.actor(s));
     if (s.retreat) return retreat(s);
     if (s.phase === 'setup') return settle(s);
     const p = s.turn, P = s.P[p], noise = level === 'novice' ? 5 : 0.3;

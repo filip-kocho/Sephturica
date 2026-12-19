@@ -62,6 +62,9 @@
     // a Realm is named after its main terrain: 5 hexes, its Nexus included, and 2 neighbouring hexes of one other terrain; every terrain appears 7 times in all
     const kinds = s.realms = shuffle(s, Object.keys(D.TERRAIN)), shift = 1 + Math.floor(rnd(s) * 6);
     kinds.forEach((k, r) => { const a = Math.floor(rnd(s) * 6); s.terr.push(k, ...DIRS.map((_, d) => (d === a || d === (a + 1) % 6 ? kinds[(r + shift) % 7] : k))); });
+    // buried secrets: two face-down tokens in each Realm, away from its Nexus. seen = the players who peeked
+    s.tok = HEX.map(() => null); const bury = shuffle(s, Object.keys(C.secrets).flatMap(k => Array(C.secrets[k]).fill(k)));
+    for (let r = 0; r < 7; r++) shuffle(s, [1, 2, 3, 4, 5, 6]).slice(0, 2).forEach(k => { if (bury.length) s.tok[r * 7 + k] = { k: bury.pop(), seen: [] }; });
     const mk = c => ({ u: s.uid++, c });
     opts.players.forEach((pl, i) => {
       s.P.push({
@@ -92,7 +95,9 @@
   const nexuses = (s, p) => NEXUS.filter(i => s.hex[i].o === p).length;
   const heroHex = (s, p) => s.hex.findIndex(h => h.o === p && h.h);
   const spiesOut = (s, p) => s.hex.reduce((t, h) => t + h.s.filter(x => x === p).length, 0);
-  const homeOwner = (s, i) => s.P.findIndex(p => p.home === i);
+  const homeOwner = (s, i) => s.P.findIndex(p => p.home === i && !p.lost);      // whose Homeland this is, until a rival conquers it
+  // in the first rounds nobody enters a rival Homeland
+  const shut = (s, i, p) => { const o = homeOwner(s, i); return o >= 0 && o !== p && s.round <= C.homeTruce; };
   const deckSize = P => P.hand.length + P.bag.length + P.spent.length + P.tower.filter(Boolean).length;
   const slotOpen = (tower, i) => !tower[i] && SUPPORT[i].every(j => tower[j]);
   const openSlots = P => SLOT_TIER.map((l, i) => i).filter(i => slotOpen(P.tower, i));   // every tile fits every open slot
@@ -121,8 +126,7 @@
         if (seen[i].dist >= max) continue;
         for (const j of NB[i]) {
           if (seen[j]) continue;
-          const ho = homeOwner(s, j);
-          if (ho >= 0 && ho !== p) continue;            // rival Homelands are sanctuaries
+          if (shut(s, j, p)) continue;
           const h = s.hex[j], fight = h.o >= 0 && h.o !== p;
           seen[j] = { prev: i, dist: seen[i].dist + 1 };
           const fits = fight || ((h.o === p ? h.a : 0) + force.a <= C.maxArmies && (h.o === p ? h.m.length : 0) + force.m.length <= C.maxMonsters);
@@ -142,7 +146,7 @@
       const nx = [];
       for (const i of q) for (const j of NB[i]) {
         if (prev[j] !== undefined) continue;
-        const ho = homeOwner(s, j); if (ho >= 0 && ho !== p) continue;
+        if (shut(s, j, p)) continue;
         prev[j] = i;
         if (!(s.hex[j].o >= 0 && s.hex[j].o !== p) && (!terrain(s, j).stop || dune)) nx.push(j);
       }
@@ -166,6 +170,33 @@
     if (step.at === 'hero' || P.faction === 'pact') set.add(heroHex(s, p));
     return [...set].filter(i => i >= 0 && s.hex[i].a < C.maxArmies && (s.hex[i].o === p || s.hex[i].o < 0));
   }
+  const secretAt = (s, i) => (s.tok && s.tok[i]) || null;
+  const tunnelSpots = (s, from) => s.hex.map((h, i) => i).filter(i => i !== from && s.hex[i].o < 0 && !HEX[i].nexus);
+  // the state as player p knows it: secrets they have not seen are unknown. The computer plans with this, so it cannot cheat
+  function blind(s, p) { const c = clone(s); (c.tok || []).forEach(t => { if (t && !t.seen.includes(p)) t.k = '?'; }); return c; }
+  // a Group that ends its march on a buried secret reveals it
+  function discover(s, p, i) {
+    const T = secretAt(s, i), P = s.P[p], h = s.hex[i]; if (!T || s.winner >= 0 || h.o !== p) return; s.tok[i] = null;
+    if (T.k === '?') { P.ae += 3; return; }      // only in the plans of the computer: an average find
+    const e = { k: 'secret', p, hex: i, id: T.k, text: '' }; s.ev.push(e);
+    log(s, p, 'reveals a secret: ' + D.SECRETS[T.k].name, 'rite');
+    if (T.k === 'treasure') { P.ae += C.treasureAether; e.text = 'Gained ' + C.treasureAether + ' \u00c6.'; }
+    else if (T.k === 'soldiers') { const n = Math.min(C.soldierArmies, C.maxArmies - h.a); h.a += n; e.text = n ? n + (n > 1 ? ' armies join' : ' army joins') + ' the Group.' : 'There is no room for them in this Group.'; }
+    else if (T.k === 'shard') {
+      P.ae += C.shardAether; P.shards = (P.shards || 0) + 1; e.text = 'Gained ' + C.shardAether + ' \u00c6. Shards: ' + P.shards + ' of ' + C.shardsPerSigil + '.';
+      if (P.shards >= C.shardsPerSigil) { P.shards -= C.shardsPerSigil; e.text = 'The shards become 1 Sigil. Gained ' + C.shardAether + ' \u00c6 as well.'; gainSigils(s, p, 1, 'shards'); }
+    } else if (T.k === 'beast') {
+      const face = d => d[Math.floor(rnd(s) * d.length)], sum = a => a.reduce((t, f) => t + D.hits(f), 0), K = D.FACTIONS[P.faction];
+      const B = { str: h.h ? K.strength : 0, rolls: Array.from({ length: h.a }, () => face(D.BATTLE_DIE)), hero: h.h ? [face(K.die)] : [], mon: h.m.map(id => [id, face(D.MONSTERS[id].die)]), foe: Array.from({ length: C.beastDice }, () => face(D.BATTLE_DIE)) };
+      B.total = B.str + sum(B.rolls) + sum(B.hero) + sum(B.mon.map(x => x[1])); B.foeTotal = C.beastStrength + sum(B.foe); B.won = B.total >= B.foeTotal ? 1 : 0; e.fight = B;
+      if (B.won) { e.text = 'The beast is beaten. Gained 1 Sigil.'; gainSigils(s, p, 1, 'wild beast'); }
+      else {
+        const n = Math.min(h.a, C.beastLoss); h.a -= n; e.text = n ? 'The beast wins and kills ' + n + (n > 1 ? ' armies.' : ' army.') : 'The beast wins, but a Hero never dies.';
+        if (!h.a && !h.h) { h.m.slice().forEach(id => returnMonster(s, id)); tidy(h); }
+      }
+      log(s, p, (B.won ? 'beats' : 'loses to') + ' a wild beast: ' + B.total + ' to ' + B.foeTotal, 'battle');
+    } else if (T.k === 'tunnel') { e.text = tunnelSpots(s, i).length ? 'Choose where your Group comes out, or stay.' : 'Every way out is blocked.'; s.pending.unshift({ k: 'tunnel', from: i }); }
+  }
   const spyCost = (s, p, step) => Math.max(0, step.cost - (s.P[p].faction === 'covenant' ? 1 : 0));
   function spyOptions(s, p) {
     const rival = [], mine = [], remove = [];
@@ -174,12 +205,12 @@
       if (h.s.includes(p)) mine.push(i);
       if (h.o === p && h.s.some(x => x !== p)) remove.push(i);
     });
-    return { place: s.P[p].spies > 0 ? rival : [], from: rival.length ? mine : [], to: rival, remove };
+    return { peek: (s.tok || []).map((t, i) => i).filter(i => s.tok[i] && !s.tok[i].seen.includes(p)), place: s.P[p].spies > 0 ? rival : [], from: rival.length ? mine : [], to: rival, remove };
   }
   function killTargets(s, p) {
     return s.hex.map((h, i) => i).filter(i => {
       const h = s.hex[i];
-      return h.o >= 0 && h.o !== p && h.a > 0 && homeOwner(s, i) < 0 && (h.s.includes(p) || NB[i].some(j => s.hex[j].o === p));
+      return h.o >= 0 && h.o !== p && h.a > 0 && !shut(s, i, p) && (h.s.includes(p) || NB[i].some(j => s.hex[j].o === p));
     });
   }
   function summonCost(s, id) { return Math.max(0, D.MONSTERS[id].cost - s.pactN - (s.P[s.turn].faction === 'mirekin' ? 1 : 0)); }
@@ -291,17 +322,36 @@
   function placeForce(s, p, i, f) {
     const h = s.hex[i], had = castleOf(s, i); if (h.s.includes(p)) { h.s = h.s.filter(x => x !== p); s.P[p].spies++; }   // your Spy reports back when you take its hex
     h.o = p; h.a = Math.min(C.maxArmies, h.a + f.a); if (f.h) h.h = 1; h.m = h.m.concat(f.m);
-    if (HEX[i].nexus && had !== p && s.P[p].home !== i) { log(s, p, (had >= 0 ? 'takes the castle in ' : 'builds a castle in ') + terrain(s, i).name); s.ev.push({ k: 'castle', p, hex: i, taken: had >= 0 ? 1 : 0 }); }
+    if (HEX[i].nexus && had !== p) {
+      const loser = homeOwner(s, i), back = s.P[p].home === i; let text = (had >= 0 ? 'takes the castle in ' : 'builds a castle in ') + terrain(s, i).name;
+      if (back) { s.P[p].lost = 0; text = 'takes back their Homeland'; } else if (loser >= 0) { s.P[loser].lost = 1; text = 'conquers the Homeland of ' + s.P[loser].name; }
+      log(s, p, text); s.ev.push({ k: 'castle', p, hex: i, text, big: back || loser >= 0 ? 1 : 0 });
+    }
   }
-  // hexes next to the battle where a beaten Group fits: free ones and its own
-  const retreatSpots = (s, p, i, f) => NB[i].filter(j => {
-    const h = s.hex[j], ho = homeOwner(s, j); if (ho >= 0 && ho !== p) return false;
+  const castles = (s, p) => NEXUS.filter(i => castleOf(s, i) === p);
+  // where a beaten Group can go: free hexes and its own next to the battle, and every castle of its owner
+  const retreatSpots = (s, p, i, f) => [...new Set(NB[i].filter(j => {
+    const h = s.hex[j], c = castleOf(s, j); if (c >= 0 && c !== p) return false;
     return h.o < 0 || (h.o === p && h.a + f.a <= C.maxArmies && h.m.length + f.m.length <= C.maxMonsters);
-  });
+  }).concat(castles(s, p).filter(j => j !== i)))];
+  // nowhere to go: the Hero waits off the map, the rest of the Group is lost
+  function exile(s) {
+    const R = s.retreat, P = s.P[R.p]; s.retreat = null; R.f.m.forEach(id => returnMonster(s, id)); if (R.f.h) P.exile = 1;
+    log(s, R.p, R.f.h ? 'has nowhere to retreat: the Hero leaves the map' : 'has nowhere to retreat: the Group is lost', 'battle'); s.ev.push({ k: 'exile', p: R.p, hero: R.f.h });
+  }
+  // a player without a castle rallies at the start of their turn: an exiled Hero returns near the old Homeland, with armies
+  function rally(s, p) {
+    const P = s.P[p]; if (!P.exile && castles(s, p).length) return;
+    let to = heroHex(s, p);
+    if (P.exile) { const free = s.hex.map((h, i) => i).filter(i => s.hex[i].o < 0 && (castleOf(s, i) < 0 || castleOf(s, i) === p)).sort((a, b) => DIST[a][P.home] - DIST[b][P.home]); if (!free.length) return; to = free[0]; }
+    const n = Math.max(0, Math.min(C.rallyArmies - s.hex.reduce((t, h) => t + (h.o === p ? h.a : 0), 0), C.maxArmies - (P.exile ? 0 : s.hex[to].a))); if (!n && !P.exile) return;
+    const was = P.exile; P.exile = 0; placeForce(s, p, to, { a: n, h: was ? 1 : 0, m: [] });
+    log(s, p, (was ? 'returns to the map in ' + terrain(s, to).name : 'has no castle and rallies') + (n ? ' with ' + n + (n > 1 ? ' armies' : ' army') : '')); s.ev.push({ k: 'rally', p, hex: to, n, back: was ? 1 : 0 });
+  }
   // a Group arrives somewhere after a defeat; what does not fit at home is lost
   function fallBack(s, p, i, f) {
     const h = s.hex[i], over = Math.max(0, (h.o === p ? h.a : 0) + f.a - C.maxArmies); f = { a: f.a - over, h: f.h, m: f.m.slice() };
-    if (over) log(s, p, 'loses ' + over + (over > 1 ? ' armies' : ' army') + ': no room at home', 'dim');
+    if (over) log(s, p, 'loses ' + over + (over > 1 ? ' armies' : ' army') + ': no room there', 'dim');
     while (h.m.length + f.m.length > C.maxMonsters) returnMonster(s, f.m.pop());
     placeForce(s, p, i, f);
   }
@@ -347,7 +397,7 @@
     s.ev.push({ k: 'battle', b: JSON.parse(JSON.stringify(B)) });
     if (alive(leave[1])) s.retreat = { p: leave[0], hex: to, f: leave[1], opts: retreatSpots(s, leave[0], to, leave[1]) };
     if (B.sig) gainSigils(s, B.sigP, B.sig, 'battle');
-    if (s.retreat && (s.winner >= 0 || !s.retreat.opts.some(i => i !== s.P[s.retreat.p].home))) retreatTo(s, s.P[s.retreat.p].home);   // nothing to choose
+    if (s.retreat && !s.retreat.opts.length) exile(s); else if (s.retreat && (s.winner >= 0 || s.retreat.opts.length === 1)) retreatTo(s, s.retreat.opts[0]);      // nothing to choose
     return B;
   }
 
@@ -363,7 +413,7 @@
     const P = s.P[s.turn];
     if (nexuses(s, s.turn) >= s.throne) { s.winner = s.turn; s.why = 'nexus'; s.phase = 'over'; log(s, s.turn, 'holds the Thrones', 'sigil'); return; }
     Object.assign(s, { phase: 'main', pending: [], plays: C.playsPerTurn, summoned: false, pactN: 0, pactAny: 0, buys: 0, rited: 0 });
-    P.ward = 0;
+    P.ward = 0; rally(s, s.turn);
     let got = 0;                       // Spies on rival Nexuses steal at the start of your turn
     s.hex.forEach((h, i) => { if (h.o >= 0 && h.o !== s.turn && h.s.includes(s.turn) && (HEX[i].nexus || P.faction === 'covenant')) { const t = Math.min(C.spySteal, s.P[h.o].ae); s.P[h.o].ae -= t; got += t; } });
     if (got) { P.ae += got; log(s, s.turn, 'steals ' + got + ' \u00c6 with Spies'); s.ev.push({ k: 'siphon', p: s.turn, n: got }); }
@@ -375,11 +425,12 @@
   function usable(s, step) {
     const p = s.turn, P = s.P[p];
     if (step.k === 'recruit') return recruitSpots(s, p, step).length > 0 && (!step.cost || P.ae >= step.cost);
-    if (step.k === 'spy') { const o = spyOptions(s, p); return P.ae >= spyCost(s, p, step) && (o.place.length || o.from.length || o.remove.length) > 0; }
+    if (step.k === 'spy') { const o = spyOptions(s, p); return P.ae >= spyCost(s, p, step) && (o.place.length || o.from.length || o.remove.length || o.peek.length) > 0; }
+    if (step.k === 'tunnel') return s.hex[step.from].o === p && tunnelSpots(s, step.from).length > 0;
     if (step.k === 'kill') return P.ae >= step.cost && killTargets(s, p).length > 0;
     return true;
   }
-  const INTERACTIVE = { march: 1, recruit: 1, spy: 1, kill: 1 };
+  const INTERACTIVE = { tunnel: 1, march: 1, recruit: 1, spy: 1, kill: 1 };
   function flow(s) {                  // run automatic steps until a decision is needed
     const p = s.turn, P = s.P[p]; if (s.retreat) return;      // the loser decides first
     while (s.winner < 0 && s.pending.length) {
@@ -441,7 +492,7 @@
     if (s.winner >= 0) return 'The game is over';
     if (a.t === 'retreat' || s.retreat) {      // the loser chooses: one hex away, or home. This can be a rival of the player whose turn it is
       const R = s.retreat; if (!R) return 'Nobody has to retreat'; if (a.t !== 'retreat') return 'The beaten Group must retreat first';
-      if (a.hex !== s.P[R.p].home && !R.opts.includes(a.hex)) return 'It cannot retreat there';
+      if (!R.opts.includes(a.hex)) return 'It cannot retreat there';
       retreatTo(s, a.hex); flow(s); return '';
     }
     const p = s.turn, P = s.P[p], step = s.pending[0];
@@ -491,9 +542,15 @@
         const h = s.hex[a.from]; h.a -= f.a; if (f.h) h.h = 0; h.m = h.m.filter(x => !f.m.includes(x)); tidy(h);
         s.pending.shift();
         if (R.fight) {
-          battle(s, p, f, a.to, step);
-        } else { placeForce(s, p, a.to, f); log(s, p, 'marches into ' + terrain(s, a.to).name + (HEX[a.to].nexus ? ' and holds its Nexus' : '')); }
+          battle(s, p, f, a.to, step); discover(s, p, a.to);
+        } else { placeForce(s, p, a.to, f); log(s, p, 'marches into ' + terrain(s, a.to).name + (HEX[a.to].nexus ? ' and holds its Nexus' : '')); discover(s, p, a.to); }
         break;
+      }
+      case 'tunnel': {
+        if (!step || step.k !== 'tunnel') return 'No tunnel to use';
+        if (!tunnelSpots(s, step.from).includes(a.to)) return 'The tunnel does not lead there';
+        const h = s.hex[step.from], f = { a: h.a, h: h.h, m: h.m.slice() }; Object.assign(h, { o: -1, a: 0, h: 0, m: [] }); s.pending.shift();
+        placeForce(s, p, a.to, f); log(s, p, 'comes out of the tunnel in ' + terrain(s, a.to).name); s.ev.push({ k: 'tunnel', p, from: step.from, hex: a.to }); discover(s, p, a.to); break;
       }
       case 'recruit': {
         if (!step || step.k !== 'recruit') return 'No recruitment available';
@@ -515,6 +572,10 @@
         } else if (a.op === 'remove') {
           if (!o.remove.includes(a.to)) return 'No enemy Spy there';
           const h = s.hex[a.to], k = h.s.findIndex(x => x !== p), v = h.s.splice(k, 1)[0]; s.P[v].spies++; log(s, p, 'removes a Spy of ' + s.P[v].name);
+        } else if (a.op === 'peek') {      // look at all secrets of one Realm
+          if (!o.peek.includes(a.to)) return 'No secret to look at there';
+          const r = HEX[a.to].realm, at = o.peek.filter(i => HEX[i].realm === r); at.forEach(i => s.tok[i].seen.push(p));
+          log(s, p, 'peeks at the secrets of ' + D.TERRAIN[s.realms[r]].name); s.ev.push({ k: 'peek', p, realm: r, at });
         } else return 'Unknown Spy action';
         P.ae -= cost; s.pending.shift();
         if (P.faction === 'covenant' && C.whisperAether) gainAe(s, p, C.whisperAether, 'Whisper Network');
@@ -571,7 +632,7 @@
   }
 
   const actor = s => (s.retreat ? s.retreat.p : s.turn);      // whose decision it is now
-  const E = { castleOf, patterns, colours, pool, fills, reachable, suitOf, ruler, realmsOf, throneFor, actor, buys, signature, settleSpots, price, canBuy, rankOf, HEX, NB, NEXUS, DIST, SLOT_TIER, SUPPORT, newGame, clone, act, rnd, terrain, nexuses, heroHex, spiesOut, homeOwner, deckSize, slotOpen, openSlots, links, TOUCH, stretch, renter,
+  const E = { secretAt, tunnelSpots, blind, shut, castles, castleOf, patterns, colours, pool, fills, reachable, suitOf, ruler, realmsOf, throneFor, actor, buys, signature, settleSpots, price, canBuy, rankOf, HEX, NB, NEXUS, DIST, SLOT_TIER, SUPPORT, newGame, clone, act, rnd, terrain, nexuses, heroHex, spiesOut, homeOwner, deckSize, slotOpen, openSlots, links, TOUCH, stretch, renter,
     monsterFree, hops, reach, validForce, recruitSpots, spyCost, spyOptions, killTargets, summonCost, summonSpots, canSummon, battleSetup, odds };
   root.SEPH.engine = E;
   if (typeof module !== 'undefined') module.exports = E;
