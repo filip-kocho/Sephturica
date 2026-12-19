@@ -53,8 +53,8 @@
         <b>${s.on ? K.hero : 'Empty seat'}</b><small>${s.on ? K.name : '&nbsp;'}</small>${s.on ? heroCard(s.faction) : ''}
         <select data-i="${i}" aria-label="Who plays seat ${i + 1}">${[['', 'Person'], ['novice', 'Computer: Novice'], ['adept', 'Computer: Adept'], ...(i > 1 ? [['off', 'Empty']] : [])]
           .map(([v, t]) => `<option value="${v}" ${(s.on ? s.ai : 'off') === v ? 'selected' : ''}>${t}</option>`).join('')}</select></div>`; }).join('')}</div>
-      <div class="length"><div class="seg" role="group" aria-label="Length">${Object.entries(C.targets).map(([k, v]) => `<button type="button" data-a="len" data-k="${k}" aria-pressed="${setup.len === k}">${k[0].toUpperCase() + k.slice(1)}<small>${v} Sigils</small></button>`).join('')}</div>
-        <p>Win with <b>${C.targets[setup.len]} Sigils</b>, or hold <b>${E.throneFor(on, C.targets[setup.len])} Nexuses</b> until your next turn.${saved ? ' A new game replaces your saved game.' : ''}</p>
+      <div class="length"><div class="seg" role="group" aria-label="Length">${Object.keys(C.targets).map(k => [k, E.targetFor(on, k)]).map(([k, v]) => `<button type="button" data-a="len" data-k="${k}" aria-pressed="${setup.len === k}">${k[0].toUpperCase() + k.slice(1)}<small>${v} Sigils</small></button>`).join('')}</div>
+        <p>Win with <b>${E.targetFor(on, setup.len)} Sigils</b>, or hold <b>${E.throneFor(on, E.targetFor(on, setup.len))} Nexuses</b> until your next turn.${saved ? ' A new game replaces your saved game.' : ''}</p>
         <button type="button" class="btn gold big" data-a="start">Start</button></div></form>`;
   }
   // choose one of the seven Heroes for a seat
@@ -66,7 +66,7 @@
   function start() {
     store.set(TIPSKEY, null);
     const players = setup.seats.filter(s => s.on).map(s => ({ faction: s.faction, ai: s.ai || null, name: D.FACTIONS[s.faction].hero }));
-    S = E.newGame({ players, target: C.targets[setup.len], seed: (Math.random() * 2 ** 31) | 0 });
+    S = E.newGame({ players, target: E.targetFor(players.length, setup.len), seed: (Math.random() * 2 ** 31) | 0 });
     begin();
   }
   function begin() { U = null; U = fresh(); gameId++; S.ev = []; app.className = 'game'; U.curtain = human() && humans() > 1; frame(); save(); render(); loop(); }
@@ -93,7 +93,7 @@
     $('#players').innerHTML = S.P.map((P, i) => `<section class="player ${i === p ? 'now' : ''} ${S.n > 3 ? 'tight' : ''}" style="--c:${col(i)}" title="${esc(fac(i).power + ': ' + fac(i).text)}">
       ${miniTower(P)}${heroImg(P.faction, 'face')}<div><b>${esc(P.name)}</b><small>${fac(i).name}${P.ai ? ' \u00b7 ' + P.ai : ''}</small>${P.shards ? `<span class="shards" title="${P.shards} of ${C.shardsPerSigil} Sigil shards">${Array.from({ length: C.shardsPerSigil }, (_, k) => `<svg viewBox="-6 -8 12 16" class="${k < P.shards ? 'on' : ''}"><path d="${SECRET.shard}"/></svg>`).join('')}</span>` : ''}
       <div class="pips" aria-label="${P.sig} of ${S.target} Sigils">${Array.from({ length: S.target }, (_, k) => `<i class="${k < P.sig ? 'on' : ''}"></i>`).join('')}</div>
-      <div class="stats">${badge(P.sig, A.sigil(), 'Sigils')}${badge(P.ae, A.ae(), 'Aether')}<span class="stat ${E.nexuses(S, i) >= S.throne ? 'hot' : ''}" title="Nexuses held"><svg viewBox="-20 -32 40 42" class="ic"><path d="M0-30 9-10 0 8-9-10Z" fill="#c9a8ff"/><path d="M-13-8-9 2-13 8-17 2ZM13-8 17 2 13 8 9 2Z" fill="#9a71f0"/></svg>${E.nexuses(S, i)}</span>${badge(P.spies, A.spy('ic'), 'Spies in reserve')}${badge(E.deckSize(P), '<svg viewBox="0 0 48 48" class="ic"><path d="M10 6h22v32H10z" fill="currentColor" opacity=".5"/><path d="M16 12h22v32H16z" fill="currentColor"/></svg>', 'Hex tiles owned')}</div></div>${heroCard(P.faction, 0, P)}${trackHtml(i)}</section>`).join('');
+      <div class="stats">${badge(P.sig, A.sigil(), 'Sigils')}${badge(P.ae, A.ae(), 'Aether')}<span class="stat ${E.nexuses(S, i) >= S.throne ? 'hot' : ''}" title="Nexuses held"><svg viewBox="-20 -32 40 42" class="ic"><path d="M0-30 9-10 0 8-9-10Z" fill="#f4f0e6"/><path d="M-13-8-9 2-13 8-17 2ZM13-8 17 2 13 8 9 2Z" fill="#dcb566"/></svg>${E.nexuses(S, i)}</span>${badge(P.spies, A.spy('ic'), 'Spies in reserve')}${badge(E.deckSize(P), '<svg viewBox="0 0 48 48" class="ic"><path d="M10 6h22v32H10z" fill="currentColor" opacity=".5"/><path d="M16 12h22v32H16z" fill="currentColor"/></svg>', 'Hex tiles owned')}</div></div>${heroCard(P.faction, 0, P)}${trackHtml(i)}</section>`).join('');
     $('#log').innerHTML = S.log.slice(-60).reverse().map(l => `<p class="${l.kind}">${l.p >= 0 ? `<b style="color:${col(l.p)}">${esc(S.P[l.p].name)}</b> ` : ''}${esc(l.text)}</p>`).join('');
     renderMap(me); renderPatterns(own); renderMarket(); renderHand(own); renderPrompt(me); renderTower(own);      /* the Tower comes after the hand: phones show it only while a tile is picked, and its joins are measured */ renderTip(me);
   }
@@ -159,7 +159,7 @@
     S.hex.forEach((h, i) => {
       const { x, y } = A.pos[i], home = E.castleOf(S, i), own = E.homeOwner(S, i);
       g += `<g class="hex ${H[i] || ''}" data-hex="${i}" transform="translate(${x.toFixed(1)} ${y.toFixed(1)})" ${H[i] ? 'tabindex="0" role="button"' : ''} aria-label="${esc(hexLabel(i))}">
-        <polygon class="hit" points="${A.hexPts(A.R - 3)}" ${h.o >= 0 ? `style="stroke:${col(h.o)};stroke-width:3.5;stroke-opacity:.95;fill:${col(h.o)};fill-opacity:.16"` : ''}/>
+        <polygon class="hit" points="${A.hexPts(A.R - 3)}" ${h.o >= 0 ? `style="stroke:${col(h.o)};stroke-width:6;stroke-opacity:1;fill:${col(h.o)};fill-opacity:.22"` : ''}/>
         ${home >= 0 ? `<g><circle r="33" fill="none" stroke="#160d20" stroke-width="8"/><circle r="33" fill="none" stroke="#c9bdb4" stroke-width="5" stroke-dasharray="5 2"/>${[30, 90, 150, 210, 270, 330].map(a => `<circle cx="${(33 * Math.cos(a / 57.3)).toFixed(1)}" cy="${(33 * Math.sin(a / 57.3)).toFixed(1)}" r="5.500" fill="${col(home)}" stroke="#160d20" stroke-width="1.500"/>`).join('')}${own >= 0 ? `<g transform="translate(0 -33)">${homeSign(own)}</g>` : ''}</g>` : ''}
         ${H[i] ? `<polygon class="glow" points="${A.hexPts(A.R - 5)}"/>` : ''}
         ${h.o >= 0 ? `<g class="tok" transform="translate(0 ${h.m.length ? -1 : 9})">${tokenSvg(h.o, seenHex(i), veiled(i))}</g>` : ''}
@@ -203,6 +203,14 @@
   /* ---------- hex tiles ---------- */
   const tileArt = c => use3() ? G.img('t_' + c, '#ffffff', 'tart') : A.suit(D.CARDS[c].suit);
   const rich = t => t.replace(/\+(\d) (Action|Draw)/g, '<em class="$2">+$1 $2</em>');
+  // the short wording of a tile with small pictures for the words that come back again and again
+  const pic = (svg, say) => `<span class="pic" role="img" aria-label="${say}">${svg}</span>`;
+  const nexusIc = '<svg viewBox="-20 -32 40 42" class="ic"><path d="M0-30 9-10 0 8-9-10Z" fill="#f4f0e6"/><path d="M-13-8-9 2-13 8-17 2ZM13-8 17 2 13 8 9 2Z" fill="#dcb566"/></svg>', hexIc = '<svg viewBox="0 0 24 24" class="ic"><path d="M12 2.500 20.300 7.250V16.750L12 21.500 3.700 16.750V7.250Z" fill="none" stroke="currentColor" stroke-width="2.800"/></svg>';
+  const actIc = '<svg viewBox="0 0 24 24" class="ic"><path d="M14 1 4 14H11L9 23 20 9H13Z" fill="currentColor"/></svg>', drawIc = '<svg viewBox="0 0 24 24" class="ic"><path d="M12 1.500 21 6.700V17.300L12 22.500 3 17.300V6.700Z" fill="none" stroke="currentColor" stroke-width="2.600"/><path d="M12 7V17M7 12H17" stroke="currentColor" stroke-width="2.800"/></svg>';
+  const PICS = [[/\+(\d) Action/g, actIc, 'Action', 'em Action'], [/\+(\d) Draw/g, drawIc, 'Draw', 'em Draw'], [/(\+\d) Strength/g, swordIc, 'Strength'], [/([+\u2013]?\d) ?\u00c6/g, A.ae(), 'Aether'], [/ per Nexus/g, nexusIc, 'each Nexus'], [/, any hex/g, hexIc, 'at any hex you hold'], [/Sigil(?= if won)/g, A.sigil(), 'Sigil']];
+  const pict = t => PICS.reduce((x, [re, svg, say, em]) => x.replace(re, (m, n) => { const num = typeof n === 'string' ? n : '', s = `<span class="pic">${em ? '+' : say === 'each Nexus' ? ' /' : say === 'at any hex you hold' ? ' ' : ''}${num}<span role="img" aria-label="${say}">${svg}</span></span>`; return em ? `<em class="${em.slice(3)}">${s}</em>` : s; }), t).replace(/, any tier/g, ' (I\u2013III)');
+  // every tile takes the largest text that stays above the symbol at its bottom
+  const fitTiles = () => document.querySelectorAll('#hand .tile, .shop .tile, .cards .rite').forEach(t => { const s = t.querySelector('.sac'), o = t.querySelector('.org'); if (!s || !o) return; for (const f of [1, .95, .9, .85, .8, .75, .7]) { t.style.setProperty('--f', f); if (s.getBoundingClientRect().bottom <= o.getBoundingClientRect().top + 1) break; } });
   const lvl = l => `<i class="lv" aria-label="Level ${l + 1}">${'<u></u>'.repeat(l + 1)}</i>`;
   const TIERS = [2, 1, 0];
   // where a tile comes from: a hexagon = common to all players, the crest of a Hero = only theirs, a temple = bought in the Conclave (golden for a Relic)
@@ -212,10 +220,10 @@
   const fullText = t => origin(t.c) + '. ' + (D.CARDS[t.c].rank === 3 ? `Its colour is ${D.SUITS[D.CARDS[t.c].suit]}. ` : '') + TIERS.map(k => `L${k + 1}: ${D.describe(D.CARDS[t.c].tiers[k])}`).join('. ') + '. Sacrifice: ' + D.describe(D.CARDS[t.c].sac);
   // o.open = tiers that have an open slot right now, o.full = long wording
   function tileHtml(t, o) {
-    o = o || {}; const K = D.CARDS[t.c], say = o.full ? D.describe : D.brief;
+    o = o || {}; const K = D.CARDS[t.c], say = o.full ? D.describe : D.brief, dress = o.full ? rich : pict;
     const long = K.tiers.reduce((n, x) => n + Math.ceil(D.brief(x).length / 21), 0) > 4 || K.name.length > 18 ? 'long' : '';
     return `<button class="hx tile ${K.suit} ${long} ${o.cls || ''}" title="${esc(fullText(t))}" ${o.attr || ''} ${o.off ? 'disabled' : ''}><span class="in">${mark(t.c)}${/relic/.test(o.cls) ? trueSuit(t.c) : ''}<span class="nm">${tileArt(t.c)}<b ${K.hero ? `style="color:${D.FACTIONS[K.hero].color}"` : ''}>${K.name}</b></span>
-      <span class="fx">${TIERS.map(k => `<span class="${o.open && !o.open.includes(k) ? 'no' : ''}">${lvl(k)}<span>${rich(say(K.tiers[k]))}</span></span>`).join('')}</span><span class="sac"><i>Sacrifice</i> ${rich(say(K.sac))}</span></span></button>`;
+      <span class="fx">${TIERS.map(k => `<span class="${o.open && !o.open.includes(k) ? 'no' : ''}">${lvl(k)}<span>${dress(say(K.tiers[k]))}</span></span>`).join('')}</span><span class="sac"><i>Sacrifice</i> ${dress(say(K.sac))}</span></span></button>`;
   }
   const smallHtml = t => `<button class="hx small full ${D.CARDS[t.c].suit}" data-a="peek" data-c="${t.c}" title="${esc(fullText(t))}"><span class="in">${mark(t.c)}${tileArt(t.c)}<b>${D.CARDS[t.c].name}</b></span></button>`;
   const canPlay = () => !S.retreat && !S.defend && S.phase === 'main' && !S.pending.length && S.plays > 0;
@@ -227,8 +235,9 @@
   const patFig = (want, have, cls) => { const at = [[-14, 13], [0, 13], [14, 13], [-7, .9], [7, .9], [0, -11.2]], o = have || [];
     return `<svg class="patfig ${cls || ''}" viewBox="-22.500 -20 45 42" aria-hidden="true">${at.map(([x, y], i) => { const k = o[i] || want[i], any = !o[i] && k === '*'; return `<g transform="translate(${x} ${y})" class="${any ? 'any' : k} ${o[i] ? 'has' : ''}"><path d="M0-7.600 6.600-3.800V3.800L0 7.600-6.600 3.800V-3.800Z"/></g>`; }).join('')}</svg>`; };
   // what a pattern gives the player whose turn it is: a new building, or the next level of the one they have
-  const nextLevel = b => { if (!S || S.phase === 'setup') return 1; const i = E.buildSpots(S, S.turn, b)[0]; return i !== undefined ? E.levelOf(S, i) + 1 : E.buildings(S, S.turn).some(j => S.b[j] === b) ? 0 : 1; };
-  const prizeText = x => { const l = nextLevel(x.build), b = D.BUILDINGS[x.build]; return l ? `${l > 1 ? `Upgrade to level ${l}` : b.nexus ? 'Upgrade one of your Nexuses' : `Build a ${b.name}`}. ${b.levels[l - 1]}` : `Already at level ${C.buildMax}: take ${C.noBuild} \u00c6.`; };
+  const nextLevel = b => (!S || S.phase === 'setup' ? 1 : E.nextLevel(S, S.turn, b));
+  const sigilsAt = l => (C.buildSigils[l] ? ` Gain ${C.buildSigils[l]} Sigil${C.buildSigils[l] > 1 ? 's' : ''} at once.` : '');
+  const prizeText = x => { const l = nextLevel(x.build), b = D.BUILDINGS[x.build]; return l ? `${l > 1 ? `Upgrade to level ${l}` : b.nexus ? 'Upgrade one of your Nexuses' : `Build a ${b.name}`}. ${b.levels[l - 1]}${sigilsAt(l)}` : `Already at level ${C.buildMax}: take ${C.noBuild} \u00c6.`; };
   function renderPatterns(me) {
     const P = S.P[S.turn], c = E.colours(P), done = E.patterns(c).map(x => x.id), plan = E.plans(c, me ? E.pool(P) : { march: 6, recruit: 6, gather: 6, spy: 6 }), begun = c.some(Boolean);      // a rival's own tiles stay secret
     $('#patterns').innerHTML = `<h2>Patterns</h2><p class="patkey"><i></i>any colour</p>${D.PATTERNS.map(x => { const on = done.includes(x.id), k = on ? 'done' : plan[x.id] ? 'can' : 'lost', need = k === 'can' && begun ? plan[x.id].filter((q, i) => !c[i] && q !== '*').reduce((t, q) => { t[q] = (t[q] || 0) + 1; return t; }, {}) : {}, say = Object.keys(need).map(q => `${need[q]} ${D.SUITS[q]}`).join(', ');
@@ -268,7 +277,7 @@
     if (!me) { el.innerHTML = U.curtain ? '' : P.hand.map(() => '<span class="hx tile back"><span class="in"></span></span>').join(''); return; }
     if (S.phase === 'setup') { el.innerHTML = '<p class="hint">You draw your first hex tiles when every Hero has a Nexus.</p>'; return; }
     const can = canPlay();
-    el.innerHTML = P.hand.slice().sort((a, b) => a.c < b.c ? -1 : a.c > b.c ? 1 : a.u - b.u).map(c => tileHtml(c, { attr: `data-a="card" data-u="${c.u}" aria-pressed="${U.card === c.u}"`, cls: (U.card === c.u ? 'picked ' : '') + (can ? '' : 'idle'), open: can ? E.openSlots(P).map(i => E.SLOT_TIER[i]) : null })).join('') || '<p class="hint">Your hand is empty. You draw at the start of your next turn.</p>';
+    el.innerHTML = P.hand.slice().sort((a, b) => a.c < b.c ? -1 : a.c > b.c ? 1 : a.u - b.u).map(c => tileHtml(c, { attr: `data-a="card" data-u="${c.u}" aria-pressed="${U.card === c.u}"`, cls: (U.card === c.u ? 'picked ' : '') + (can ? '' : 'idle'), open: can ? E.openSlots(P).map(i => E.SLOT_TIER[i]) : null })).join('') || '<p class="hint">Your hand is empty. You draw at the start of your next turn.</p>'; fitTiles();
   }
   function bagModal() {
     const P = S.P[S.turn], list = (a, name) => { const m = {}; a.forEach(t => { const k = t.c; (m[k] = m[k] || { t, n: 0 }).n++; });
@@ -288,7 +297,7 @@
       const R = S.defend, L = S.P[R.p], W = S.P[R.ap], h = S.hex[R.hex], f = R.f;
       if (!me) { el.innerHTML = `<p><b>${esc(L.name)}</b> chooses: stand or withdraw\u2026</p>`; return; }
       const B = E.battleSetup(S, R.ap, f, R.hex, R.step.atk || 0, R.step.src), o = E.odds(S, R.ap, f, R.hex, R.step.atk || 0, R.step.src, 600), n = X => X.dice + (X.h ? 1 : 0) + X.m.length, pc = v => Math.round(v * 100) + '%';
-      el.innerHTML = `<div class="group">${troop(W.faction, f.a, 'gfig')}${f.h ? heroImg(W.faction, 'gfig') : ''}${f.m.map(id => beastImg(id, 'gfig', col(R.ap))).join('')}</div><p><b>${esc(W.name)} attacks ${esc(L.name)}. Stand or withdraw?</b> If you stand: <b>${pc(o.lose)} win</b>, ${pc(o.tie)} draw, and you hold the hex on a draw. Strength ${B.df.strength} with ${n(B.df)} dice against Strength ${B.at.strength} with ${n(B.at)} dice. To withdraw, click a glowing hex: no losses, and ${esc(W.name)} gains no Sigil.</p><div class="ctl">${btn('stand', 'Stand and fight', 'gold')}</div>`; return;
+      el.innerHTML = `<div class="group">${troop(W.faction, f.a, 'gfig')}${f.h ? heroImg(W.faction, 'gfig') : ''}${f.m.map(id => beastImg(id, 'gfig', col(R.ap))).join('')}</div><p><b>${esc(W.name)} attacks ${esc(L.name)}. Stand or withdraw?</b> If you stand: <b>${pc(o.lose)} win</b>, ${pc(o.tie)} draw, and you hold the hex on a draw. Strength ${B.df.strength} with ${n(B.df)} dice against Strength ${B.at.strength} with ${n(B.at)} dice. To withdraw, click a glowing hex: no losses, and ${esc(W.name)} gains no Sigil. If you stand and lose, you gain ${C.standAether} \u00c6.</p><div class="ctl">${btn('stand', 'Stand and fight', 'gold')}</div>`; return;
     }
     if (S.retreat) {
       const R = S.retreat, L = S.P[R.p], f = R.f, goHome = R.opts.includes(L.home), h = S.hex[L.home], over = goHome ? Math.max(0, h.a + f.a - C.maxArmies) : 0;
@@ -368,7 +377,7 @@
   function riteModal() {
     if (S.phase === 'pattern') return modal('rite', `<h2>Choose a pattern</h2><p>Your Tower shows ${S.pats.length} patterns. Choose the one that gives you its building. Then you choose your sacrifices.</p><div class="patpick">${S.pats.map(id => { const x = D.PATTERNS.find(y => y.id === id); return `<button class="btn" data-a="pattern" data-id="${id}">${patFig(x.show, E.colours(S.P[S.turn]))}<b>${x.name}</b>${buildImg(x.build, 'house', col(S.turn))}<span>${prizeText(x)}</span></button>`; }).join('')}</div><div class="row end">${btn('mapview', 'Look at the map')}</div>`, { lock: 1, label: 'Choose a pattern' });
     const P = S.P[S.turn], left = E.deckSize(P) - U.sac.length;
-    if (S.phase === 'rite') modal('rite', `<h2>Ascension Rite</h2><p><b>You must sacrifice at least 1 tile.</b> Each gives its Sacrifice effect, then leaves the game forever. The rest are spent, and return to your bag once it is empty. <b>Only a sacrifice opens the Conclave:</b> each one lets you buy 1 tile this turn${P.faction === 'sunspire' ? ', plus 1 extra for Ishara,' : ''} and takes ${C.offering} \u00c6 off the next.</p>
+    if (S.phase === 'rite') modal('rite', `<h2>Ascension Rite</h2><p><b>You must sacrifice at least 1 tile.</b> Each gives its Sacrifice effect, then leaves your bag forever. The rest are spent, and return to your bag once it is empty. <b>Only a sacrifice opens the Conclave:</b> each one lets you buy 1 tile this turn${P.faction === 'sunspire' ? ', plus 1 extra for Ishara,' : ''} and takes ${C.offering} \u00c6 off the next.</p>
       <div class="cards">${P.tower.map((c, i) => c ? tileHtml(c, { attr: `data-a="sac" data-i="${i}" aria-pressed="${U.sac.includes(i)}"`, cls: 'rite ' + (U.sac.includes(i) ? 'burn' : '') }) : '').join('')}</div>
       <div class="row end"><span class="hint">After the Rite you own ${left} ${left === 1 ? 'tile' : 'tiles'}.${left < 6 ? ` With fewer than 6 you cannot fill the Tower, so you gain up to ${C.renewal} basic tiles when your turn ends.` : ''}</span>${btn('mapview', 'Look at the map')}${btn('riteok', U.sac.length ? `Sacrifice ${U.sac.length}` : 'Choose a tile to sacrifice', U.sac.length ? 'gold' : '', U.sac.length ? '' : 'disabled')}</div>`, { lock: 1, cls: 'big', label: 'Ascension Rite' });
   }
@@ -376,7 +385,7 @@
     const me = human() && !U.curtain && !U.busy;
     modal('market', `<h2>The Conclave</h2><p class="hint">${E.buys(S) ? `Your sacrifice opened the Conclave: you may buy ${E.buys(S)} ${E.buys(S) > 1 ? 'tiles' : 'tile'} this turn. They go to your hand.` : 'The Conclave is closed. It opens only when you sacrifice tiles in an Ascension Rite: 1 purchase for each tile, that turn.'} Sigils you spend no longer count towards victory.${S.P[S.turn].deal ? ` <b>The next tile costs ${S.P[S.turn].deal} \u00c6 less.</b>` : ''}</p><div class="shop">${[1, 2, 3].map(R => `<section><h3>${D.RANKS[R]}</h3><div class="cards">${S.market.filter(t => E.rankOf(t) === R).map(t => {
       const why = me ? E.canBuy(S, t.u) : 'Wait for your turn';
-      return `<div class="offer">${tileHtml(t, { cls: R === 3 ? 'relic' : '', attr: 'tabindex="-1"' })}<span class="cost">${costHtml(t.c)}</span><button class="btn sm ${why ? '' : 'gold'}" data-a="buy" data-u="${t.u}" ${why ? 'disabled' : ''}>${why || 'Buy'}</button></div>`; }).join('') }</div></section>`).join('')}</div>`, { cls: 'big', label: 'The Conclave' });
+      return `<div class="offer">${tileHtml(t, { cls: R === 3 ? 'relic' : '', attr: 'tabindex="-1"' })}<span class="cost">${costHtml(t.c)}</span><button class="btn sm ${why ? '' : 'gold'}" data-a="buy" data-u="${t.u}" ${why ? 'disabled' : ''}>${why || 'Buy'}</button></div>`; }).join('') }</div></section>`).join('')}</div>`, { cls: 'big', label: 'The Conclave' }); fitTiles();
   }
   function battleHtml(b, mine) {
     const side = (X, who) => `<div class="bside" id="side-${who}" style="--c:${col(X.p)}"><h3>${esc(S.P[X.p].name)}</h3><small>${who === 'at' ? 'Attacker' : 'Defender'}</small>
@@ -418,7 +427,7 @@
       <table><tr><th>Hero</th><th>Sigils</th><th>Nexuses</th><th>Battles won</th><th>Rites</th><th>Summons</th></tr>${S.P.map((P, i) => `<tr><td style="color:${col(i)}">${esc(P.name)}</td><td>${P.sig}</td><td>${E.nexuses(S, i)}</td><td>${P.stats.won}</td><td>${P.stats.rites}</td><td>${P.stats.summons}</td></tr>`).join('')}</table>
       <div class="row mid">${btn('close', 'View the board')}${btn('title', 'New game', 'gold')}</div></div>`, { cls: 'mid', label: 'Result' });
   }
-  function guideModal(k) { modal('guide', SEPH.guide.page(k, { mark, fig: x => patFig(x.show), house: b => buildImg(b, 'house', S ? col(S.turn) : D.FACTIONS.covenant.color), prize: prizeText }), { cls: 'mid rules', label: 'How to play' }); }
+  function guideModal(k) { modal('guide', SEPH.guide.page(k, { mark, pics: [[A.ae(), 'Aether'], [swordIc, 'Strength'], [nexusIc, 'each Nexus you hold'], [hexIc, 'at any hex you hold'], [A.sigil(), 'Sigil'], [`<span class="pic" style="color:#ffd76a">${actIc}</span>`, '+1 Action'], [`<span class="pic" style="color:#8fdcff">${drawIc}</span>`, '+1 Draw']], fig: x => patFig(x.show), house: b => buildImg(b, 'house', S ? col(S.turn) : D.FACTIONS.covenant.color), prize: prizeText }), { cls: 'mid rules', label: 'How to play' }); }
   // a Hero grows for Sigils
   const FACE = { 2: '2 swords', 3: '3 swords', HD: '1 sword and 1 skull', DD: '2 skulls' };
   function growModal(i) {
@@ -429,7 +438,7 @@
   }
   // the Catalog: every piece of the game
   const pic3 = (n, c) => use3() ? G.img(n, c, 'cpic', '') : '';
-  const catalogModal = k => { modal('catalog', SEPH.catalog.page(k, { mark, rich, lvl, heroCard, fig: pic3, hero: f => heroImg(f, 'cpic'), beast: id => beastImg(id, 'cpic', D.AURA[id]), army: f => armyImg(f, 'cpic'), dragon: f => dragonImg(f, 'cpic'), pattern: x => patFig(x.show), building: b => buildImg(b, 'cpic', S ? col(S.turn) : D.FACTIONS.covenant.color),
+  const catalogModal = k => { modal('catalog', SEPH.catalog.page(k, { mark, rich, lvl, heroCard, fig: pic3, hero: f => heroImg(f, 'cpic'), beast: id => beastImg(id, 'cpic', D.AURA[id]), army: f => armyImg(f, 'cpic'), dragon: f => dragonImg(f, 'cpic'), pattern: x => patFig(x.show), sigilsAt, building: b => buildImg(b, 'cpic', S ? col(S.turn) : D.FACTIONS.covenant.color),
     token: t => pic3('tok_' + t, '#ffffff') || `<svg viewBox="-17 -17 34 35" class="cpic" aria-hidden="true">${secretSvg(t === 'hidden' ? '?' : t)}</svg>`, terrain: t => `<svg viewBox="-20 -22 40 44" class="cpic" aria-hidden="true"><path d="M0-20 17.300-10V10L0 20-17.300 10V-10Z" fill="${TERCOL[t]}" stroke="#e9c763" stroke-width="1.500"/></svg>` }), { cls: 'big rules', label: 'Catalog' }); modalEl.querySelector('.box').scrollTop = 0; };
   const TERCOL = { ember: '#5a2418', frost: '#dcecf5', verdant: '#5fae3c', desert: '#e0c27a', mire: '#5c6b35', stone: '#a9a39a', void: '#4b2a91' };
 
@@ -508,7 +517,7 @@
       if (e.k === 'threat') { render(); toast(`<b>${esc(N.name)}</b> attacks in ${E.terrain(S, e.hex).name}`, e.p); }
       if (e.k === 'grow') { render(); toast(`<b>${esc(N.name)}</b> grows to level ${e.lvl}: +${C.growStrength} Strength and a new die face`, e.p); }
       if (e.k === 'withdraw') { if (view3 && !calm) { await view3.move([e.from, e.to], e.f, e.p, 450 / speed(), false); if (id !== gameId) return; } toast(`<b>${esc(N.name)}</b> withdraws to ${E.terrain(S, e.to).name}. No Sigil is gained`, e.p); }
-      if (e.k === 'build') { render(); toast(`<b>${esc(N.name)}</b> ${e.lvl > 1 ? `upgrades the ${D.BUILDINGS[e.b].name} to level ${e.lvl}` : 'builds a ' + D.BUILDINGS[e.b].name} in ${E.terrain(S, e.hex).name}`, e.p); }
+      if (e.k === 'build') { render(); toast(`<b>${esc(N.name)}</b> ${e.lvl > 1 ? `upgrades the ${D.BUILDINGS[e.b].name} to level ${e.lvl}` : 'builds a ' + D.BUILDINGS[e.b].name} in ${E.terrain(S, e.hex).name}${e.sig ? `, +${e.sig} Sigil${e.sig > 1 ? 's' : ''}` : ''}`, e.p); }
       if (e.k === 'dragon' && !ev.some(x => x.k === 'battle')) { if (!U.hold) render(); toast(`${dragonImg(N.faction, 'ic')} <b>${esc(N.name)}</b>: ${C.dragon} armies become a Dragon`, e.p); }
       if (e.k === 'shrine') toast(`Shrines give <b>${esc(N.name)}</b> ${e.n} \u00c6`, e.p);
       if (e.k === 'siphon') toast(`${A.spy('ic')} Spies of <b>${esc(N.name)}</b> steal ${e.n} \u00c6`, e.p);
@@ -667,6 +676,7 @@
     dragged = true; drag.x = ev.clientX; drag.y = ev.clientY; if (drag.b === 2 || ev.shiftKey) view3.pan(dx, dy); else view3.turn(dx, drag.t === 'touch' ? 0 : dy);
   });
   for (const n of ['pointerup', 'pointercancel']) document.addEventListener(n, () => { drag = null; });
+  window.addEventListener('resize', () => { if (S) fitTiles(); });
   document.addEventListener('contextmenu', ev => { if (view3 && ev.target.closest('main')) ev.preventDefault(); });
   document.addEventListener('wheel', ev => { if (!view3 || !ev.target.closest('main')) return; ev.preventDefault(); const b = $('#gl').getBoundingClientRect(); view3.zoom(Math.exp(-ev.deltaY * .0014), ev.clientX - b.left, ev.clientY - b.top); }, { passive: false });
   document.addEventListener('click', ev => {

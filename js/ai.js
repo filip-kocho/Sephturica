@@ -128,11 +128,11 @@
   // Tower Patterns: what each is worth, and the average worth of a Tower that is still being filled
   const PATTERN = { tower: 3, shrine: 4.5, gate: 2.8, hideout: 3, citadel: 5 };
   const hope = new Map();
-  function patternHope(P, slot, card) {
+  function patternHope(s, P, slot, card) {
     const c = E.colours(P); c[slot] = E.suitOf(card); const left = c.filter(x => !x).length; if (left > 4) return 0;
-    const best = d => E.patterns(d).reduce((t, x) => Math.max(t, PATTERN[x.id]), 0);
+    const lv = D.PATTERNS.map(x => E.nextLevel(s, s.turn, x.build)), best = d => E.patterns(d).reduce((t, x) => { const l = lv[D.PATTERNS.indexOf(x)]; return Math.max(t, (l ? PATTERN[x.id] : 1.5) + 9 * (C.buildSigils[l] || 0)); }, 0);
     if (!left) return E.patterns(c).length > 1 ? best(c) : 0;      // a single pattern is already part of the look-ahead
-    const n = E.pool(P, card), key = c.join() + '|' + Object.keys(D.SUITS).map(k => n[k] || 0); if (hope.has(key)) return hope.get(key);
+    const n = E.pool(P, card), key = c.join() + '|' + lv.join('') + '|' + Object.keys(D.SUITS).map(k => n[k] || 0); if (hope.has(key)) return hope.get(key);
     let v = 0; E.fills(c, n, (d, w) => { v += w * best(d); }); if (hope.size > 5000) hope.clear(); hope.set(key, v * 0.8); return v * 0.8;
   }
   function riteChoice(s) {
@@ -191,7 +191,7 @@
       const tiers = new Map();
       for (const slot of E.openSlots(P)) {
         const tier = E.SLOT_TIER[slot], kind = tier + '/' + E.links(P, slot, c.c); const full = P.tower.filter(Boolean).length > 4; if (full || !tiers.has(kind)) tiers.set(kind, tryAct(s, { t: 'play', u: c.u, slot }, p, true));      // the place matters only for patterns
-        const v = tiers.get(kind) + patternHope(P, slot, c) + 1.2 + Math.random() * noise; if (v > best.v) best = { v, a: { t: 'play', u: c.u, slot } };
+        const v = tiers.get(kind) + patternHope(s, P, slot, c) + 1.2 + Math.random() * noise; if (v > best.v) best = { v, a: { t: 'play', u: c.u, slot } };
       }
       const v = tryAct(s, { t: 'channel', u: c.u }, p, false) + Math.random() * noise; if (v > best.v) best = { v, a: { t: 'channel', u: c.u } };
     }

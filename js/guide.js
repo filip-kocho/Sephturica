@@ -18,14 +18,16 @@
     start: ['Start here', () => `
       <p class="glead">You lead one Hero. Take castles, win battles and build a Tower of hex tiles. The first player to collect enough Sigils wins.</p>
       <h3>How to win</h3>
-      <ul><li><b>Collect Sigils</b> ${A.sigil()}: reach ${C.targets.skirmish} in a Skirmish, ${C.targets.standard} in a Standard game or ${C.targets.epic} in an Epic game. The main way to get one is to <b>win a battle</b>. You win at once.</li>
-      <li><b>Or hold many Nexuses</b> (the seven violet spires) when your turn starts: ${C.nexusMajority[2]} with 2 players, ${C.nexusMajority[3]} with 3, ${C.nexusMajority[4]} with 4. In a Skirmish: ${C.nexusShort[2]}, ${C.nexusShort[3]} or ${C.nexusShort[4]}.</li></ul>
+      <ul><li><b>Collect Sigils</b> ${A.sigil()}: reach ${C.targets.skirmish} in a Skirmish, ${C.targets.standard} in a Standard game or ${C.targets.epic} in an Epic game. With 4 players a Standard game ends at ${C.crowdTargets[4].standard}. <b>Win battles</b> to get them, or <b>upgrade buildings</b> with your Tower. You win at once.</li>
+      <li><b>Or hold many Nexuses</b> (the seven white spires) when your turn starts: ${C.nexusMajority[2]} with 2 players, ${C.nexusMajority[3]} with 3, ${C.nexusMajority[4]} with 4. In a Skirmish: ${C.nexusShort[2]}, ${C.nexusShort[3]} or ${C.nexusShort[4]}.</li></ul>
       <h3>Your turn</h3>
       <ol class="gsteps"><li><b>Draw.</b> The game fills your hand to ${C.handLimit} random tiles from your bag.</li>
       <li><b>Play ${C.playsPerTurn} tiles.</b> Put each in your Tower. It acts at once: armies move, arrive, earn or spy.</li>
       <li><b>End your turn.</b> Before that, you may also summon 1 Monster.</li></ol>
       <h3>The four kinds of tile</h3>
       <ul class="gkinds"><li>${kind('recruit')} brings new armies to your castles.</li><li>${kind('march')} moves armies and starts battles.</li><li>${kind('gather')} earns Aether ${A.ae()}, the money of the game.</li><li>${kind('spy')} sends Spies that steal and weaken rivals.</li></ul>
+      <h3>Small pictures on tiles</h3>
+      <p>${PAGES.ctx.pics.map(([p, t]) => `<span class="picn">${p} ${t}</span>`).join(' ')}</p>
       <h3>Where a tile comes from</h3>
       <p>A small symbol at the bottom of each tile tells you:</p>
       <ul class="orgkey"><li>${PAGES.ctx.mark('recruit')}<span><b>Hexagon:</b> a common tile. Every player has the same ones.</span></li><li>${PAGES.ctx.mark('nighttithe')}<span><b>Hero crest:</b> one of the two tiles only that Hero has.</span></li><li>${PAGES.ctx.mark('well')}<span><b>Silver temple:</b> bought in the Conclave.</span></li><li>${PAGES.ctx.mark('nexusheart')}<span><b>Golden temple:</b> a Relic, the strongest kind of Conclave tile.</span></li></ul>
@@ -66,6 +68,7 @@
       <li><b>Roll dice.</b> One white die for each army, the Hero\u2019s own die and one die for each Monster.</li>
       <li><b>Compare.</b> Each sword adds 1. Each skull kills 1 enemy army, whoever wins.</li>
       <li><b>The winner</b> gains ${C.winSigils} Sigil and holds the hex. A battle on a Nexus gives ${C.nexusSigils} more. On a draw the defender stays and nobody gains a Sigil.</li>
+        <li><b>A beaten defender</b> gains ${C.standAether} \u00c6, also when the whole Group is lost. Whoever withdraws gains nothing.</li>
       <li><b>The loser retreats</b> one hex, to a free hex or one of their own, or to any of their castles. After a draw the attacker retreats.</li></ol>
       <div class="facekey">${[0, 1, 2, 3, 'D', 'DD', 'HD'].map(f => `<span>${A.die(f, 'sm')} ${({ 0: 'Miss', 1: '+1', 2: '+2', 3: '+3', D: 'Kills 1', DD: 'Kills 2', HD: '+1, kills 1' })[f]}</span>`).join('')}</div>
       <h3>An example</h3>
@@ -79,14 +82,14 @@
     rite: ['Rite and Conclave', () => `
       <p class="glead">A full Tower is a small harvest. You may raise a building, give up at least one tile, and may buy better ones.</p>
       <ol class="gsteps"><li><b>Pattern.</b> When all 6 tiles are placed, look at their colours. If they form a pattern, you raise or upgrade its building. If there are several, you choose one.</li>
-      <li><b>Sacrifice.</b> You <b>must</b> sacrifice at least ${C.riteMinimum} tile, and may choose more. Each gives the Sacrifice effect printed at its bottom, then leaves the game forever.</li>
+      <li><b>Sacrifice.</b> You <b>must</b> sacrifice at least ${C.riteMinimum} tile, and may choose more. Each gives the Sacrifice effect printed at its bottom, then leaves your bag forever.</li>
       <li><b>Buy.</b> Each sacrificed tile opens <b>${C.buysPerSacrifice} purchase</b> in the Conclave this turn and makes your next tile ${C.offering} \u00c6 cheaper.</li>
       <li><b>Start again.</b> The Tower is empty. The tiles you kept return through your bag.</li></ol>
       <h3>The patterns</h3><ul class="patlist">${D.PATTERNS.map(x => `<li>${PAGES.ctx.fig(x)}<span><b>${x.name}.</b> ${x.text}.<br>${PAGES.ctx.prize(x)}</span></li>`).join('')}</ul>
       <p class="hint"><b>Every pattern is a full Tower of 6 tiles. Grey = any colour.</b> The colours are examples: the text says what is needed.</p>
-      <h3>Buildings</h3><ul><li>You have <b>one building of each kind</b>. It stands on a free hex around a Nexus you have.</li><li>Complete the same pattern again to <b>upgrade</b> it, up to level ${C.buildMax}. After that the pattern gives ${C.noBuild} \u00c6.</li><li>The <b>Citadel</b> is different: it upgrades a Nexus you have, up to level ${C.buildMax}. Whoever takes the Nexus takes the Citadel.</li><li>A building belongs to whoever has its Nexus. The Catalog shows all levels.</li></ul>
+      <h3>Buildings</h3><ul><li>You have <b>one building of each kind</b>. It stands on a free hex around a Nexus you have.</li><li>Complete the same pattern again to <b>upgrade</b> it, up to level ${C.buildMax}. After that the pattern gives ${C.noBuild} \u00c6.</li><li><b>Upgrades give Sigils:</b> level 2 gives ${C.buildSigils[2]} and level 3 gives ${C.buildSigils[3]}, at once. This also counts for a Citadel. You keep these Sigils even if you lose the building.</li><li>The <b>Citadel</b> is different: it upgrades a Nexus you have, up to level ${C.buildMax}. Whoever takes the Nexus takes the Citadel.</li><li>A building belongs to whoever has its Nexus. The Catalog shows all levels.</li></ul>
       <p><b>During the game</b> the small Towers beside yours show your own plan. Bright hexes are tiles you have placed. Hexes with a coloured outline are what you still need, shown in the colours you are most likely to draw. A faded Tower is no longer possible.</p>
-      <h3>The Conclave</h3><ul><li>The Conclave is the market for stronger tiles. <b>It is closed until you sacrifice.</b></li><li>3 Acolyte tiles cost 2 or 3 \u00c6, 2 Master tiles cost 4 or 5 \u00c6, and the Relic costs \u00c6 and Sigils. Sigils you spend no longer count for victory.</li><li><b>The golden tile is the Relic.</b> Gold shows its rank. It is not a wild colour: it has one of the four normal colours, shown by the second symbol at its bottom, and counts as that colour for links and patterns. You can draw it only after you buy it.</li><li>A bought tile goes to your hand. Buying uses no action, and a sold tile is replaced at once. The Conclave is always full: it never runs out.</li></ul>
+      <h3>The Conclave</h3><ul><li>The Conclave is the market for stronger tiles. <b>It is closed until you sacrifice.</b></li><li>3 Acolyte tiles cost 2 or 3 \u00c6, 2 Master tiles cost 4 or 5 \u00c6, and the Relic costs \u00c6 and Sigils. Sigils you spend no longer count for victory.</li><li><b>The golden tile is the Relic.</b> Gold shows its rank. It is not a wild colour: it has one of the four normal colours, shown by the second symbol at its bottom, and counts as that colour for links and patterns. You can draw it only after you buy it.</li><li>A bought tile goes to your hand. Buying uses no action, and a sold tile is replaced at once. The Conclave is always full. Conclave tiles you sacrifice go back under their deck, so they may appear again.</li></ul>
       ${more('Small rules', `<ul><li>The Rite also starts when every tile you own is already in the Tower.</li><li>If you own fewer than 6 tiles at the end of a Rite turn, you gain up to ${C.renewal} basic tiles, never going past 6. They have the colours you own fewest of.</li></ul>`)}`],
 
     allies: ['Monsters and Spies', () => `
@@ -114,9 +117,9 @@
   const free = (s, u) => s.phase === 'main' && !s.pending.length && !s.retreat && !s.defend && !u.card && u.summon < 0;
   const hold = (s, k) => s.P[s.turn].hand.some(c => D.CARDS[c.c].suit === k), filled = s => s.P[s.turn].tower.filter(Boolean).length;
   const TIPS = [
-    ['settle', s => s.phase === 'setup', 'Choose your first castle', () => 'The violet spires are Nexuses. Click a glowing one. Your Hero starts there. Near the middle you reach more Nexuses. At the edge you are safer.'],
+    ['settle', s => s.phase === 'setup', 'Choose your first castle', () => 'The white spires are Nexuses. Click a glowing one. Your Hero starts there. Near the middle you reach more Nexuses. At the edge you are safer.'],
     ['retreat', s => !!s.retreat, 'You lost this battle', () => 'Your Group must leave. Click a glowing hex beside the battle, or one of your castles. Your Hero never dies, so you can try again.'],
-    ['defend', s => !!s.defend, 'You are attacked', () => 'Fight or leave? Look at your chance to win. If it is low, withdraw: click a glowing hex. You lose the hex but no figures, and the attacker gains no Sigil.'],
+    ['defend', s => !!s.defend, 'You are attacked', () => 'Fight or leave? Look at your chance to win. If it is low, withdraw: click a glowing hex. You lose the hex but no figures, and the attacker gains no Sigil. If you fight and lose, you gain some \u00c6.'],
     ['first', (s, u) => free(s, u) && s.plays > 0 && !filled(s), 'Play your first tile', s => `You play ${C.playsPerTurn} tiles each turn. ${kind('recruit')} brings armies, ${kind('march')} moves them, ${kind('gather')} earns \u00c6 and ${kind('spy')} sends Spies. ${hold(s, 'recruit') ? 'Your Hero is alone, so <b>click a blue Recruit tile</b> in your hand.' : 'You have no Recruit tile now. <b>Click a March tile</b> to walk your Hero to a Nexus, or Gather to earn \u00c6.'}`],
     ['slot', (s, u) => u.card && filled(s) < 1, 'Choose a slot', () => 'Your Tower is glowing. Higher slots make a tile stronger, but they open only when both slots below are filled. For now, click any slot in the bottom row.'],
     ['link', (s, u) => { const P = s.P[s.turn], t = u.card && P.hand.find(c => c.u === u.card); return t && E.openSlots(P).some(i => E.links(P, i, t.c)); }, 'A link bonus', () => 'You already have a tile of this colour. Put the new one beside it and you get a bonus on top of its normal effect.'],

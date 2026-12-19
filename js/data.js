@@ -7,7 +7,7 @@
     playsPerTurn: 2,         // actions per turn
     // the bag every player starts with: 12 hexes, exactly two full Towers
     startBag: { march: 3, gather: 3, recruit: 2, spy: 2 },   // plus the Hero's two signature hexes
-    marketCopies: { 1: 2, 2: 2, 3: 1 },   // of each Conclave design, by rank
+    marketCopies: { 1: 3, 2: 2, 3: 1 },   // of each Conclave design, by rank
     marketRows: { 1: 3, 2: 2, 3: 1 },     // the Conclave is shaped like the Tower: 3 Acolyte, 2 Master, 1 Relic
     buysPerSacrifice: 1,     // Conclave purchases each sacrificed tile opens, for that turn only
     riteMinimum: 1,          // tiles you must sacrifice in every Rite
@@ -41,7 +41,10 @@
     heroSigils: 0,           // more for defeating a Group with a Hero
     nexusMajority: { 2: 6, 3: 5, 4: 4 },   // Nexuses to hold, by player count
     nexusShort: { 2: 5, 3: 4, 4: 4 },      // the same for a Skirmish
-    targets: { skirmish: 8, standard: 12, epic: 15 },
+    targets: { skirmish: 8, standard: 12, epic: 15 }, crowdTargets: { 4: { standard: 10 } },      // with 4 players a Standard game is shorter
+    buildSigils: [0, 0, 1, 2],      // Sigils for raising a building or a Citadel to each level
+    standAether: 2,          // for a defender who fights and loses
+    recycle: 1,              // sacrificed Conclave tiles go back under their deck
     realmHexes: 2,           // hexes you need besides its Nexus to rule a Realm
     realmAether: 2,          // Aether each Realm you rule gives at the start of your turn
   };
@@ -273,7 +276,7 @@
     { id: 'shrine',  show: ['*', '*', '*', 'gather', 'gather', 'gather'], text: 'A crystal of Aether. Gather on top, and 2 more Gathers anywhere below', test: c => c[5] === 'gather' && count(below(c), 'gather') > 1 },
     { id: 'gate',    show: ['march', '*', 'march', '*', '*', '*'], text: 'Two pillars beside the road. March in both bottom corners', test: c => c[0] === 'march' && c[2] === 'march' },
     { id: 'hideout', show: ['spy', 'recruit', 'spy', '*', '*', '*'], text: 'Soldiers hidden by Spies. 2 Espionage in the bottom row, and 1 Recruit anywhere', test: c => count(base(c), 'spy') > 1 && count(c, 'recruit') > 0 },
-    { id: 'citadel', show: ['recruit', 'march', 'spy', '*', '*', 'gather'], text: 'All powers carry the violet spire. Gather on top, and Recruit, March and Espionage in the bottom row in any order', test: c => c[5] === 'gather' && base(c).sort().join() === 'march,recruit,spy' },
+    { id: 'citadel', show: ['recruit', 'march', 'spy', '*', '*', 'gather'], text: 'All powers carry the white spire. Gather on top, and Recruit, March and Espionage in the bottom row in any order', test: c => c[5] === 'gather' && base(c).sort().join() === 'march,recruit,spy' },
   ].map(x => Object.assign({ build: x.id, name: BUILDINGS[x.id].name, gain: () => [{ k: 'build', b: x.id }] }, x));
 
   // how a Monster behaves on the Primal Time Track

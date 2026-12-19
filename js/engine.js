@@ -58,10 +58,11 @@
 
   /* ---------- setup ---------- */
   const throneFor = (n, target) => (target <= C.targets.skirmish ? C.nexusShort : C.nexusMajority)[n];
+  const targetFor = (n, len) => ((C.crowdTargets[n] || {})[len] || C.targets[len]);      // Sigils to win, by player count and length
   function newGame(opts) {
     const n = opts.players.length;
     const s = {
-      v: 5, rng: (opts.seed || 1) | 0, target: opts.target || C.targets.standard, throne: throneFor(opts.players.length, opts.target || C.targets.standard), n, turn: n - 1, round: 1,
+      v: 5, rng: (opts.seed || 1) | 0, target: opts.target || targetFor(n, 'standard'), throne: throneFor(n, opts.target || targetFor(n, 'standard')), n, turn: n - 1, round: 1,
       phase: 'setup', pending: [], plays: 0, summoned: false, pactN: 0, pactAny: 0, buys: 0,
       winner: -1, why: '', realms: [], terr: [], retreat: null, hex: HEX.map(() => ({ o: -1, a: 0, h: 0, m: [], s: [] })),
       P: [], market: [], decks: { 1: [], 2: [], 3: [] }, uid: 1, log: [], ev: [],
@@ -98,7 +99,7 @@
     return c;
   }
   const rankOf = t => D.CARDS[t.c].rank;
-  // the Conclave is always full: when a deck is empty, a new set of its designs is shuffled in. s.extra counts those tiles
+  // the Conclave is always full. Sacrificed tiles go back under their deck; should one still run empty, a new set of its designs is shuffled in. s.extra counts those tiles
   const refill = s => { for (const R of [1, 2, 3]) while (s.market.filter(t => rankOf(t) === R).length < C.marketRows[R]) {
     if (!s.decks[R].length) { for (const c in D.CARDS) if (D.CARDS[c].rank === R) { s.decks[R].push({ u: s.uid++, c }); s.extra = (s.extra || 0) + 1; } shuffle(s, s.decks[R]); }
     s.market.push(s.decks[R].pop());
@@ -153,6 +154,8 @@
     if (D.BUILDINGS[b].nexus) return NEXUS.filter(i => castleOf(s, i) === p && levelOf(s, i) < C.buildMax);
     const mine = buildings(s, p).filter(i => s.b[i] === b); return mine.length ? mine.filter(i => levelOf(s, i) < C.buildMax) : freeSpots(s, p);
   };
+  // the level player p reaches with this pattern now; 0 = the building is complete
+  const nextLevel = (s, p, b) => { const at = buildSpots(s, p, b); if (D.BUILDINGS[b].nexus) return at.length ? Math.max(...at.map(i => levelOf(s, i))) + 1 : 0; const i = buildings(s, p).find(j => s.b[j] === b); return i === undefined ? 1 : levelOf(s, i) < C.buildMax ? levelOf(s, i) + 1 : 0; };
   const freeSpots = (s, p) => s.hex.map((h, i) => i).filter(i => !HEX[i].nexus && castleOf(s, HEX[i].realm * 7) === p && (s.hex[i].o < 0 || s.hex[i].o === p) && !buildingAt(s, i) && !secretAt(s, i));
 
   function hops(s, p, force, base) {
@@ -455,6 +458,7 @@
       B.sig = n; B.sigP = wp;
     };
     if (B.result === 'at') reward(ap, B.at, dp, B.df, A); else if (B.result === 'df') reward(dp, B.df, ap, B.at, Df);
+    if (B.result === 'at' && C.standAether) { s.P[dp].ae += C.standAether; B.notes.push(s.P[dp].name + ' fought bravely: +' + C.standAether + ' \u00c6'); }      // who stands and loses is not left with nothing
     toll(A, 'at'); toll(Df, 'df');
     const stay = B.result === 'at' ? [ap, A] : [dp, Df], leave = B.result === 'at' ? [dp, Df] : [ap, A];      // on a draw the defender holds
     const alive = f => f.a || f.h;
@@ -610,7 +614,7 @@
         if (!step || step.k !== 'build') return 'Nothing to build';
         if (!buildSpots(s, p, step.b).includes(a.hex)) return 'Build on a free hex beside a Nexus you have';
         s.b = s.b || HEX.map(() => ''); s.bl = s.bl || HEX.map(() => 0); const l = levelOf(s, a.hex) + 1, X = D.BUILDINGS[step.b]; s.b[a.hex] = step.b; s.bl[a.hex] = l; s.pending.shift();
-        log(s, p, (l > 1 ? 'upgrades the ' + X.name : 'builds a ' + X.name) + ' in ' + terrain(s, a.hex).name + (l > 1 ? ' to level ' + l : ''), 'rite'); s.ev.push({ k: 'build', p, hex: a.hex, b: step.b, lvl: l }); break;
+        log(s, p, (l > 1 ? 'upgrades the ' + X.name : 'builds a ' + X.name) + ' in ' + terrain(s, a.hex).name + (l > 1 ? ' to level ' + l : ''), 'rite'); s.ev.push({ k: 'build', p, hex: a.hex, b: step.b, lvl: l, sig: C.buildSigils[l] }); gainSigils(s, p, C.buildSigils[l], X.name + ' level ' + l); break;
       }
       case 'channel': {
         if (s.phase !== 'main' || step) return 'Finish the current action first';
@@ -705,7 +709,7 @@
         const fx = [];
         P.tower.forEach((c, i) => {
           if (!c) return;
-          if (a.sac.includes(i)) { fx.push(...D.CARDS[c.c].sac.map(x => Object.assign({}, x))); P.gone++; log(s, p, 'sacrifices ' + D.CARDS[c.c].name, 'rite'); }
+          if (a.sac.includes(i)) { fx.push(...D.CARDS[c.c].sac.map(x => Object.assign({}, x))); P.gone++; if (C.recycle && rankOf(c)) s.decks[rankOf(c)].unshift(c); log(s, p, 'sacrifices ' + D.CARDS[c.c].name, 'rite'); }
           else P.spent.push(c);
         });
         P.tower = [null, null, null, null, null, null]; s.phase = 'riteFx'; s.pending = atOnce(fx); s.rited = 1;
@@ -731,7 +735,7 @@
   }
 
   const actor = s => (s.defend ? s.defend.p : s.retreat ? s.retreat.p : s.turn);      // whose decision it is now
-  const E = { heroLevel, heroDie, heroStr, weakest, canGrow, levelOf, gateHops, withdrawSpots, buildOwner, covered, buildingAt, buildings, buildSpots, hidden, secretAt, tunnelSpots, blind, shut, castles, castleOf, patterns, colours, pool, fills, plans, reachable, suitOf, ruler, realmsOf, throneFor, actor, buys, signature, settleSpots, price, canBuy, rankOf, HEX, NB, NEXUS, DIST, SLOT_TIER, SUPPORT, newGame, clone, act, rnd, terrain, nexuses, heroHex, spiesOut, homeOwner, deckSize, slotOpen, openSlots, links, TOUCH, stretch, renter,
+  const E = { heroLevel, heroDie, heroStr, weakest, canGrow, levelOf, gateHops, withdrawSpots, buildOwner, covered, buildingAt, buildings, buildSpots, nextLevel, hidden, secretAt, tunnelSpots, blind, shut, castles, castleOf, patterns, colours, pool, fills, plans, reachable, suitOf, ruler, realmsOf, throneFor, targetFor, actor, buys, signature, settleSpots, price, canBuy, rankOf, HEX, NB, NEXUS, DIST, SLOT_TIER, SUPPORT, newGame, clone, act, rnd, terrain, nexuses, heroHex, spiesOut, homeOwner, deckSize, slotOpen, openSlots, links, TOUCH, stretch, renter,
     monsterFree, hops, reach, validForce, recruitSpots, spyCost, spyOptions, killTargets, summonCost, summonSpots, canSummon, battleSetup, odds };
   root.SEPH.engine = E;
   if (typeof module !== 'undefined') module.exports = E;

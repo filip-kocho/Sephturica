@@ -4,6 +4,15 @@ Your rulebook (`SEPHTURICA.docx`) is the source. This file lists every rule I ch
 
 **To play:** open `index.html` in a browser. No installation or internet is needed.
 
+## Version 27: a second way to win, and a clearer board
+
+- Upgrading a building or a Citadel to level 2 gives 1 Sigil, to level 3 gives 2. They are kept even if the building is lost.
+- A defender who fights and loses gains 2 Aether.
+- A Standard game with 4 players ends at 10 Sigils.
+- Sacrificed Conclave tiles go back under their deck. 3 copies of each Acolyte instead of 2, so a real box does not run out.
+- Tested and not changed: Hero level 3 stays at 2 Sigils. In 192 games with 3 players, the one who never bought it won 42% (33% is even), so a price of 3 would make it a trap.
+- White and gold Nexuses, an almost black Void, a blue-grey interface, thin Realm borders, strong owner outlines. Tiles use small pictures and the largest text that fits.
+
 ## Version 26: where a tile comes from
 
 - A small symbol at the bottom of every tile: hexagon = common, Hero crest = signature tile, silver temple = Conclave, golden temple = Relic. Colours stay the same.

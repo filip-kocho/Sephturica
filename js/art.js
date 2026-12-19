@@ -76,7 +76,7 @@
 
   /* ---------- terrain ---------- */
   const FILL = { ember: ['#7a2f17', '#3b1410'], frost: ['#86a7bb', '#476276'], verdant: ['#3f7440', '#1d3f29'], desert: ['#c79a4e', '#805728'],
-    mire: ['#4c5a35', '#262f25'], stone: ['#7d746b', '#423d3d'], void: ['#4b2c86', '#1c1038'] };
+    mire: ['#4c5a35', '#262f25'], stone: ['#7d746b', '#423d3d'], void: ['#2b2e45', '#0c0d16'] };
   function deco(t, i, nexus) {
     let seed = i * 7919 + 13; const rr = () => (seed = (seed * 16807) % 2147483647) / 2147483647;
     const spots = nexus ? [[-27, 8], [27, 8], [-18, -24], [20, -24]] : [[-21, -19], [2, -27], [22, -16], [-28, 4], [28, 6], [0, -8]];
@@ -88,11 +88,11 @@
       if (t === 'desert') g = rr() > .25 ? '<path d="M-12 5Q-3-7 12 5Z" fill="#9b6c30"/><path d="M-12 5Q-3-7 2-2-3 1-2 5Z" fill="#e3b969"/>' : '<path d="M0 6V-7M0 0H-4V-4M0 2H4V-2" stroke="#4d6a34" stroke-width="2.400" fill="none" stroke-linecap="round"/>';
       if (t === 'mire') g = rr() > .45 ? '<ellipse rx="11" ry="4.500" cy="3" fill="#16211f"/><ellipse rx="6" ry="1.600" cy="2" fill="#7f9a55" opacity=".5"/>' : '<path d="M-4 7Q-5 0-7-6M0 7V-10M4 7Q4 0 8-5" stroke="#93a45a" stroke-width="1.700" fill="none" stroke-linecap="round"/>';
       if (t === 'stone') g = '<path d="M-10 8-8-4-2-9 3-5 9 0 11 8Z" fill="#57504c"/><path d="M-8-4-2-9 3-5-3 0Z" fill="#a79c8f"/><path d="M3-5 9 0 11 8H2Z" fill="#000" opacity=".22"/>';
-      if (t === 'void') g = rr() > .4 ? '<path d="M0-12 5 0 1 9-4 1Z" fill="#8d62e8"/><path d="M0-12 1 9-4 1Z" fill="#cfb3ff" opacity=".7"/>' : '<circle r="1.500" fill="#e7dbff"/><circle cx="7" cy="-4" r="1" fill="#b998ff"/><circle cx="-6" cy="5" r="1.200" fill="#b998ff"/>';
+      if (t === 'void') g = rr() > .4 ? '<path d="M0-12 5 0 1 9-4 1Z" fill="#4a5070"/><path d="M0-12 1 9-4 1Z" fill="#98a4d4" opacity=".7"/>' : '<circle r="1.500" fill="#eef1ff"/><circle cx="7" cy="-4" r="1" fill="#a9b6ea"/><circle cx="-6" cy="5" r="1.200" fill="#a9b6ea"/>';
       return `<g transform="translate(${x.toFixed(1)} ${y.toFixed(1)}) scale(${k.toFixed(2)})">${g}</g>`;
     }).join('');
   }
-  const CRYSTAL = '<ellipse cy="7" rx="17" ry="6" fill="#0d0718" opacity=".55"/><path class="beam" d="M-5 0-9-40H9L5 0Z" fill="url(#beam)"/><path d="M0-30 9-10 0 8-9-10Z" fill="#b995ff"/><path d="M0-30 9-10H0Z" fill="#f2e9ff"/><path d="M0-10H9L0 8Z" fill="#7d4fe0"/><path d="M-13-8-9 2-13 8-17 2ZM13-8 17 2 13 8 9 2Z" fill="#9a71f0"/>';
+  const CRYSTAL = '<ellipse cy="7" rx="17" ry="6" fill="#0d0718" opacity=".55"/><path class="beam" d="M-5 0-9-40H9L5 0Z" fill="url(#beam)"/><path d="M0-30 9-10 0 8-9-10Z" fill="#e9e4d8"/><path d="M0-30 9-10H0Z" fill="#ffffff"/><path d="M0-10H9L0 8Z" fill="#b7a47c"/><path d="M-13-8-9 2-13 8-17 2ZM13-8 17 2 13 8 9 2Z" fill="#dcb566"/>';
   function mapStatic(terr) {
     let grad = '', hx = '', edge = '';
     for (const t in FILL) grad += `<radialGradient id="t-${t}" cx="50%" cy="38%" r="72%"><stop offset="0" stop-color="${FILL[t][0]}"/><stop offset="1" stop-color="${FILL[t][1]}"/></radialGradient>`;
@@ -107,8 +107,8 @@
         edge += `M${c(a0 - Math.PI / 6)}L${c(a0 + Math.PI / 6)}`;
       }
     });
-    return `<defs>${grad}<linearGradient id="beam" x1="0" y1="1" x2="0" y2="0"><stop offset="0" stop-color="#e6d6ff" stop-opacity=".9"/><stop offset="1" stop-color="#a56bff" stop-opacity="0"/></linearGradient></defs>
-      ${hx}<path d="${edge}" stroke="#1a1020" stroke-width="7" stroke-linecap="round"/><path d="${edge}" stroke="#c9a15a" stroke-width="2.200" stroke-linecap="round"/>`;
+    return `<defs>${grad}<linearGradient id="beam" x1="0" y1="1" x2="0" y2="0"><stop offset="0" stop-color="#fff6e0" stop-opacity=".9"/><stop offset="1" stop-color="#ffe2a0" stop-opacity="0"/></linearGradient></defs>
+      ${hx}<path d="${edge}" stroke="#1a1020" stroke-width="5" stroke-linecap="round"/><path d="${edge}" stroke="#96794a" stroke-width="1.300" stroke-linecap="round"/>`;
   }
   // outline of a Realm, pulled in a little from the golden border
   const realmEdge = r => { const c = pos[r * 7]; let d = ''; for (let i = r * 7; i < r * 7 + 7; i++) for (let k = 0; k < 6; k++) {

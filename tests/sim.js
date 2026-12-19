@@ -24,6 +24,7 @@ function check(s, last) {
   const cards = s.market.length + s.decks[1].length + s.decks[2].length + s.decks[3].length + s.P.reduce((t, P) => t + E.deckSize(P) + P.gone, 0), extra = s.P.length * 12 + Object.values(D.CARDS).reduce((t, K) => t + (K.rank ? D.CONFIG.marketCopies[K.rank] : 0), 0) + (s.extra || 0);
   for (const R of [1, 2, 3]) if (s.market.filter(t => D.CARDS[t.c].rank === R).length !== D.CONFIG.marketRows[R]) bad('Conclave row ' + R + ' is not full');
   if (cards < extra) bad('cards vanished');
+  if (D.CONFIG.recycle) { const K = t => t && D.CARDS[t.c].rank, all = [...s.market, ...s.decks[1], ...s.decks[2], ...s.decks[3], ...s.P.flatMap(P => [...P.hand, ...P.bag, ...P.spent, ...P.tower])].filter(K); if (all.length !== Object.values(D.CARDS).reduce((t, K) => t + (K.rank ? D.CONFIG.marketCopies[K.rank] : 0), 0) + (s.extra || 0)) bad('Conclave tiles: ' + all.length); if (new Set(all.map(t => t.u)).size !== all.length) bad('a tile exists twice'); }
 }
 if (process.env.OV) Object.assign(D.CONFIG, JSON.parse(process.env.OV));
 function sameCopy(s) {      // a copy is equal, and playing on with it never changes the original
