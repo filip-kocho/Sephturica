@@ -205,15 +205,19 @@
   const rich = t => t.replace(/\+(\d) (Action|Draw)/g, '<em class="$2">+$1 $2</em>');
   const lvl = l => `<i class="lv" aria-label="Level ${l + 1}">${'<u></u>'.repeat(l + 1)}</i>`;
   const TIERS = [2, 1, 0];
-  const fullText = t => TIERS.map(k => `L${k + 1}: ${D.describe(D.CARDS[t.c].tiers[k])}`).join('. ') + '. Sacrifice: ' + D.describe(D.CARDS[t.c].sac);
+  // where a tile comes from: a hexagon = common to all players, the crest of a Hero = only theirs, a temple = bought in the Conclave (golden for a Relic)
+  const origin = c => { const K = D.CARDS[c]; return K.hero ? `Hero tile: only ${D.FACTIONS[K.hero].hero} has it` : K.rank ? `Conclave tile: ${D.RANKS[K.rank]}` : 'Common tile: every player has it'; };
+  const mark = c => { const K = D.CARDS[c], t = origin(c); return `<span class="org ${K.hero ? 'oh' : K.rank === 3 ? 'or' : K.rank ? 'oc' : 'ob'}" role="img" aria-label="${esc(t)}" ${K.hero ? `style="color:${D.FACTIONS[K.hero].color}"` : ''}>${K.hero ? A.crest(K.hero, '') : `<svg viewBox="0 0 24 24" aria-hidden="true"><path d="${K.rank ? 'M12 1 23 7.500V10H1V7.500ZM3.500 12H7.500V18H3.500ZM10 12H14V18H10ZM16.500 12H20.500V18H16.500ZM1 20H23V23H1Z' : 'M12 2.500 20.300 7.250V16.750L12 21.500 3.700 16.750V7.250Z'}"/></svg>`}</span>`; };
+  const trueSuit = c => `<span class="org real ${D.CARDS[c].suit}" role="img" aria-label="Its colour: ${D.SUITS[D.CARDS[c].suit]}">${A.suit(D.CARDS[c].suit, '')}</span>`;      // a Relic is golden in the Conclave, so its own colour is shown beside it
+  const fullText = t => origin(t.c) + '. ' + (D.CARDS[t.c].rank === 3 ? `Its colour is ${D.SUITS[D.CARDS[t.c].suit]}. ` : '') + TIERS.map(k => `L${k + 1}: ${D.describe(D.CARDS[t.c].tiers[k])}`).join('. ') + '. Sacrifice: ' + D.describe(D.CARDS[t.c].sac);
   // o.open = tiers that have an open slot right now, o.full = long wording
   function tileHtml(t, o) {
     o = o || {}; const K = D.CARDS[t.c], say = o.full ? D.describe : D.brief;
-    const long = K.tiers.reduce((n, x) => n + Math.ceil(D.brief(x).length / 21), 0) > 4 ? 'long' : '';
-    return `<button class="hx tile ${K.suit} ${long} ${o.cls || ''}" title="${esc(fullText(t))}" ${o.attr || ''} ${o.off ? 'disabled' : ''}><span class="in"><span class="nm">${tileArt(t.c)}<b ${K.hero ? `style="color:${D.FACTIONS[K.hero].color}"` : ''}>${K.name}</b></span>
+    const long = K.tiers.reduce((n, x) => n + Math.ceil(D.brief(x).length / 21), 0) > 4 || K.name.length > 18 ? 'long' : '';
+    return `<button class="hx tile ${K.suit} ${long} ${o.cls || ''}" title="${esc(fullText(t))}" ${o.attr || ''} ${o.off ? 'disabled' : ''}><span class="in">${mark(t.c)}${/relic/.test(o.cls) ? trueSuit(t.c) : ''}<span class="nm">${tileArt(t.c)}<b ${K.hero ? `style="color:${D.FACTIONS[K.hero].color}"` : ''}>${K.name}</b></span>
       <span class="fx">${TIERS.map(k => `<span class="${o.open && !o.open.includes(k) ? 'no' : ''}">${lvl(k)}<span>${rich(say(K.tiers[k]))}</span></span>`).join('')}</span><span class="sac"><i>Sacrifice</i> ${rich(say(K.sac))}</span></span></button>`;
   }
-  const smallHtml = t => `<button class="hx small full ${D.CARDS[t.c].suit}" data-a="peek" data-c="${t.c}" title="${esc(fullText(t))}"><span class="in">${tileArt(t.c)}<b>${D.CARDS[t.c].name}</b></span></button>`;
+  const smallHtml = t => `<button class="hx small full ${D.CARDS[t.c].suit}" data-a="peek" data-c="${t.c}" title="${esc(fullText(t))}"><span class="in">${mark(t.c)}${tileArt(t.c)}<b>${D.CARDS[t.c].name}</b></span></button>`;
   const canPlay = () => !S.retreat && !S.defend && S.phase === 'main' && !S.pending.length && S.plays > 0;
   // Tower Patterns: one small sign each, used in the list, on the slots and in the Rite
   const SIGN = { hideout: 'M6 .5 8.500 3 6 5.500 3.500 3ZM6 6.500 8.500 9 6 11.500 3.500 9ZM3 3.500 5.500 6 3 8.500.5 6ZM9 3.500 11.500 6 9 8.500 6.500 6Z', shrine: 'M1 1h4v2.600H1ZM7 1h4v2.600H7ZM1 4.700h4v2.600H1ZM7 4.700h4v2.600H7ZM1 8.400h4V11H1ZM7 8.400h4V11H7Z', gate: 'M5.300 1V11L0 6ZM6.700 1V11L12 6Z', citadel: 'M1 10.500V3l3 2.800L6 1l2 4.800L11 3v7.500Z', tower: 'M6 0 9 3V5H8V10H10V12H2V10H4V5H3V3Z' };
@@ -256,7 +260,7 @@
   }
   const costHtml = c => `${A.ae()}${E.price(S, c)}${D.CARDS[c].sigils ? ` ${A.sigil()}${D.CARDS[c].sigils}` : ''}`;
   function renderMarket() {
-    const row = R => `<div>${S.market.filter(t => E.rankOf(t) === R).map(t => `<button class="hx small full ${D.CARDS[t.c].suit} ${R === 3 ? 'relic' : ''}" data-a="market" title="${esc(`${D.RANKS[R]} tile. ` + fullText(t))}"><span class="in">${tileArt(t.c)}<b>${D.CARDS[t.c].name}</b><span class="cost">${costHtml(t.c)}</span></span></button>`).join('')}</div>`;
+    const row = R => `<div>${S.market.filter(t => E.rankOf(t) === R).map(t => `<button class="hx small full ${D.CARDS[t.c].suit} ${R === 3 ? 'relic' : ''}" data-a="market" title="${esc(fullText(t))}"><span class="in">${mark(t.c)}${R === 3 ? trueSuit(t.c) : ''}${tileArt(t.c)}<b>${D.CARDS[t.c].name}</b><span class="cost">${costHtml(t.c)}</span></span></button>`).join('')}</div>`;
     $('#market').innerHTML = `<h2>The Conclave</h2><p class="hint">${E.buys(S) ? `<b>Open:</b> ${esc(S.P[S.turn].name)} may buy ${E.buys(S)} ${E.buys(S) > 1 ? 'tiles' : 'tile'}.` : 'Closed. Sacrifice a tile in an Ascension Rite to buy.'}</p><div class="comb ${E.buys(S) ? '' : 'closed'}">${row(3)}${row(2)}${row(1)}</div>`;
   }
   function renderHand(me) {
@@ -268,7 +272,7 @@
   }
   function bagModal() {
     const P = S.P[S.turn], list = (a, name) => { const m = {}; a.forEach(t => { const k = t.c; (m[k] = m[k] || { t, n: 0 }).n++; });
-      return `<h3>${name} (${a.length})</h3><div class="baglist">${Object.keys(m).sort().map(k => `<span class="${D.CARDS[m[k].t.c].suit}">${m[k].n} \u00d7 ${D.CARDS[m[k].t.c].name}</span>`).join('') || '<span class="hint">Empty</span>'}</div>`; };
+      return `<h3>${name} (${a.length})</h3><div class="baglist">${Object.keys(m).sort().map(k => `<span class="${D.CARDS[m[k].t.c].suit}" title="${esc(origin(m[k].t.c))}">${mark(m[k].t.c)}${m[k].n} \u00d7 ${D.CARDS[m[k].t.c].name}</span>`).join('') || '<span class="hint">Empty</span>'}</div>`; };
     modal('bag', `<h2>Bag of ${esc(P.name)}</h2><p class="hint">Tiles are drawn at random. When the bag is empty, all spent tiles go back in.</p>${list(P.bag, 'In the bag')}${list(P.spent, 'Spent')}`, { cls: 'mid', label: 'Bag' });
   }
 
@@ -331,7 +335,7 @@
       const tile = U.card && P.hand.find(c => c.u === U.card);
       if (tile) {
         const open = [...new Set(E.openSlots(P).map(i => E.SLOT_TIER[i]))];
-        msg = 'Choose a glowing slot. ' + open.map(k => `<b>L${k + 1}:</b> ${D.describe(D.CARDS[tile.c].tiers[k])}.`)
+        msg = `<span class="orgline">${mark(tile.c)} ${origin(tile.c)}</span>Choose a glowing slot. ` + open.map(k => `<b>L${k + 1}:</b> ${D.describe(D.CARDS[tile.c].tiers[k])}.`)
           .join(' ') + (E.openSlots(P).some(i => E.links(P, i, tile.c)) ? ' <b class="lk">Some slots add a link bonus.</b>' : '');
         ctl = btn('channel', 'Channel for 1 \u00c6') + btn('cancel', 'Back');
       }
@@ -414,7 +418,7 @@
       <table><tr><th>Hero</th><th>Sigils</th><th>Nexuses</th><th>Battles won</th><th>Rites</th><th>Summons</th></tr>${S.P.map((P, i) => `<tr><td style="color:${col(i)}">${esc(P.name)}</td><td>${P.sig}</td><td>${E.nexuses(S, i)}</td><td>${P.stats.won}</td><td>${P.stats.rites}</td><td>${P.stats.summons}</td></tr>`).join('')}</table>
       <div class="row mid">${btn('close', 'View the board')}${btn('title', 'New game', 'gold')}</div></div>`, { cls: 'mid', label: 'Result' });
   }
-  function guideModal(k) { modal('guide', SEPH.guide.page(k, { fig: x => patFig(x.show), house: b => buildImg(b, 'house', S ? col(S.turn) : D.FACTIONS.covenant.color), prize: prizeText }), { cls: 'mid rules', label: 'How to play' }); }
+  function guideModal(k) { modal('guide', SEPH.guide.page(k, { mark, fig: x => patFig(x.show), house: b => buildImg(b, 'house', S ? col(S.turn) : D.FACTIONS.covenant.color), prize: prizeText }), { cls: 'mid rules', label: 'How to play' }); }
   // a Hero grows for Sigils
   const FACE = { 2: '2 swords', 3: '3 swords', HD: '1 sword and 1 skull', DD: '2 skulls' };
   function growModal(i) {
@@ -425,7 +429,7 @@
   }
   // the Catalog: every piece of the game
   const pic3 = (n, c) => use3() ? G.img(n, c, 'cpic', '') : '';
-  const catalogModal = k => { modal('catalog', SEPH.catalog.page(k, { rich, lvl, heroCard, fig: pic3, hero: f => heroImg(f, 'cpic'), beast: id => beastImg(id, 'cpic', D.AURA[id]), army: f => armyImg(f, 'cpic'), dragon: f => dragonImg(f, 'cpic'), pattern: x => patFig(x.show), building: b => buildImg(b, 'cpic', S ? col(S.turn) : D.FACTIONS.covenant.color),
+  const catalogModal = k => { modal('catalog', SEPH.catalog.page(k, { mark, rich, lvl, heroCard, fig: pic3, hero: f => heroImg(f, 'cpic'), beast: id => beastImg(id, 'cpic', D.AURA[id]), army: f => armyImg(f, 'cpic'), dragon: f => dragonImg(f, 'cpic'), pattern: x => patFig(x.show), building: b => buildImg(b, 'cpic', S ? col(S.turn) : D.FACTIONS.covenant.color),
     token: t => pic3('tok_' + t, '#ffffff') || `<svg viewBox="-17 -17 34 35" class="cpic" aria-hidden="true">${secretSvg(t === 'hidden' ? '?' : t)}</svg>`, terrain: t => `<svg viewBox="-20 -22 40 44" class="cpic" aria-hidden="true"><path d="M0-20 17.300-10V10L0 20-17.300 10V-10Z" fill="${TERCOL[t]}" stroke="#e9c763" stroke-width="1.500"/></svg>` }), { cls: 'big rules', label: 'Catalog' }); modalEl.querySelector('.box').scrollTop = 0; };
   const TERCOL = { ember: '#5a2418', frost: '#dcecf5', verdant: '#5fae3c', desert: '#e0c27a', mire: '#5c6b35', stone: '#a9a39a', void: '#4b2a91' };
 
@@ -635,7 +639,7 @@
       case 'riteopen': return riteModal();
       case 'roll': if (rollNow) rollNow(); return;
       case 'battleok': if (battleDone) battleDone(); return;
-      case 'peek': return modal('peek', `<div class="cards one">${tileHtml({ c: d.c }, { full: 1 })}</div>`, { cls: 'small', label: 'Hex tile' });
+      case 'peek': return modal('peek', `<div class="cards one">${tileHtml({ c: d.c }, { full: 1 })}</div><p class="orgline">${mark(d.c)} ${origin(d.c)}</p>`, { cls: 'small', label: 'Hex tile' });
       case 'ready': U.curtain = false; render(); return loop();
       case 'card': if (S.phase !== 'main' || S.pending.length || S.plays < 1 || U.summon >= 0) return; U.card = U.card === +d.u ? 0 : +d.u; U.warn = false; render(); if (U.card) jump('#tower'); return;
       case 'channel': return doAct({ t: 'channel', u: U.card });

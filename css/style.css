@@ -185,3 +185,12 @@ footer{justify-content:end}#prompt{align-items:flex-end;text-align:right;border-
 #load{justify-content:space-between;padding:clamp(14px,3.500vh,36px) 16px clamp(40px,9vh,90px)}#load .logo{animation:none}#load .bar{display:grid;justify-items:center;gap:8px}#load p{color:#e6dbf5;text-shadow:0 1px 6px #000}
 .title .seat .herocard{display:flex;flex-wrap:wrap;justify-content:center;align-content:flex-start;gap:4px 10px;margin-bottom:8px}.title .seat .herocard p{flex:1 0 100%;margin:0}.title .seat .hdie{flex:none}.seat.off>b{color:var(--dim)}
 @media (max-width:560px){.title .seat .hdie{gap:1px}.title .seat .die.xs{width:17px;height:17px}.title .seat .herocard{gap:4px 6px}}
+
+/* where a tile comes from */
+.org{display:inline-flex;width:16px;height:16px;flex:none;vertical-align:-3px;margin-right:5px}.org svg{width:100%;height:100%;display:block}.org path{vector-effect:none}.ob path{fill:none;stroke:#b9b0c9;stroke-width:2.600}.oc path{fill:#dfe3ee}.or path{fill:#ffd35c}.oh svg{color:inherit}
+.hx .org{position:absolute;left:50%;bottom:2.4%;transform:translateX(-50%);width:max(10px,calc(var(--w)*.082));height:max(10px,calc(var(--w)*.082));margin:0;filter:drop-shadow(0 1px 1px #000)}.relic .org{margin-left:calc(var(--w)*-.055);bottom:5.5%}.relic .org.real{margin-left:calc(var(--w)*.055)}.small.relic .org{margin-left:-6px}.small.relic .org.real{margin-left:6px}
+.org.real svg{color:var(--s);width:100%;height:100%}.hx .org.real.march{--s:var(--march)}.hx .org.real.recruit{--s:var(--recruit)}.hx .org.real.gather{--s:var(--gather)}.hx .org.real.spy{--s:var(--spy)}
+.orgline{display:block;color:var(--dim);font-size:13px;margin-bottom:4px}p.orgline{text-align:center;margin:12px 0 0;font-size:15px}.orgkey{list-style:none;padding:0;display:grid;gap:6px}.orgkey li{display:flex;gap:10px;align-items:center}.orgkey .org{width:22px;height:22px;margin:0}
+#hand .tile .tart{width:46px;height:46px}#hand .tile.long .tart{width:38px;height:38px}#market .small .in{padding-bottom:10px}
+@media (max-height:780px),(max-width:1300px){#hand .tile .tart{width:36px;height:36px}#hand .tile.long .tart{width:29px;height:29px}#hand .tile .in{padding-top:5px}}
+#hand:has(.tile:nth-child(6)) .tile .tart{width:32px;height:32px}

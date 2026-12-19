@@ -4,6 +4,12 @@ Your rulebook (`SEPHTURICA.docx`) is the source. This file lists every rule I ch
 
 **To play:** open `index.html` in a browser. No installation or internet is needed.
 
+## Version 26: where a tile comes from
+
+- A small symbol at the bottom of every tile: hexagon = common, Hero crest = signature tile, silver temple = Conclave, golden temple = Relic. Colours stay the same.
+- A Relic is golden only in the Conclave, where a second symbol now shows its real colour. It is not a wild colour.
+- In 15 computer games, Relics were bought only about once in two games.
+
 ## Version 25: a new first page, and a 2D/3D button
 
 - The cover art is cut into a logo (`assets/logo.png`) and a scene (`assets/scene.jpg`). The scene fills the first page and the loading screen. The first page only offers Play (or Continue and New game), Learn to play, Rules, Catalog and music.
